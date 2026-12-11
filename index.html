@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ChatRoom.xlsx</title>
+<link rel="stylesheet" href="style.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="titlebar"><span class="xl">X</span><strong>ChatRoom.xlsx</strong><span class="saved">Saved to Supabase</span></header>
+<section class="ribbon">
+  <button id="joinBtn">Join Sheet</button><button id="clearBtn">Clear</button>
+  <span class="formula-label">fx</span><input id="composer" placeholder='Type a message, press Enter. e.g. =SAY("nat","hello")' maxlength="500" />
+  <button id="sendBtn">Enter ↵</button>
+</section>
+<main>
+  <aside>
+    <h3>Who's here</h3><ul id="presence"></ul>
+    <h3>How it works</h3>
+    <p><b>Front end:</b> this page on GitHub Pages.</p>
+    <p><b>Back end:</b> Supabase stores rows and pushes updates.</p>
+    <p><b>Privacy:</b> friends need the room code in the link. Casual privacy, not bank-grade.</p>
+  </aside>
+  <section class="sheetwrap">
+    <table><thead><tr><th></th><th>A · Time</th><th>B · Who</th><th>C · Message</th><th>D · Reactions</th></tr></thead>
+    <tbody id="rows"></tbody></table>
+  </section>
+</main>
+<nav class="tabs">
+  <button data-room="Lobby" class="active">Lobby</button><button data-room="Random">Random</button>
+  <button data-room="Ideas">Ideas</button><button data-room="Help Desk">Help Desk</button>
+  <span id="status">Not joined</span>
+</nav>
+<dialog id="joinDialog">
+  <form method="dialog">
+    <h2>Open workbook</h2>
+    <label>Display name <input id="nameInput" required maxlength="24" placeholder="nat" /></label>
+    <label>Room code <input id="codeInput" required maxlength="64" placeholder="friends-only-code" /></label>
+    <p class="hint">Share the link with <code>#code=your-secret-code</code> at the end so friends only type their name.</p>
+    <button id="confirmJoin" value="default">Join</button>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
