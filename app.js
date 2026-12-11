@@ -8,7 +8,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function loadMessages() {
-  const clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
+  let clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
+  const { data: clearRow } = await client.from('room_clears').select('cleared_before').eq('room_code', roomCode).eq('room', room).maybeSingle();
+  if (clearRow?.cleared_before && (!clearedBefore || clearRow.cleared_before > clearedBefore)) clearedBefore = clearRow.cleared_before;
   let query = client.from('messages').select('*').eq('room_code', roomCode).eq('room', room);
   if (clearedBefore) query = query.gt('created_at', clearedBefore);
   let { data, error } = await query.order('created_at', { ascending: true }).limit(200);
@@ -59,6 +61,7 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, heartbeat)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, loadMessages)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cell_formats' }, applyFormats)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_clears' }, loadMessages)
     .subscribe();
 }
 
@@ -99,114 +102,18 @@ if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode
 $('sumBtn').onclick = () => { $('composer').value = '=SUM(D2:D100)'; $('composer').focus(); };
 $('sortBtn').onclick = loadMessages;
 
-$('clearViewBtn').onclick = () => {
+$('clearViewBtn').onclick = async () => {
   if (!me || !roomCode) { openJoin(); return; }
-  localStorage.setItem(`cleared:${roomCode}:${room}:${me}`, new Date().toISOString());
-  $('status').textContent = `${room} view cleared for ${me} only`;
+  if (!confirm(`Clear ${room} view for everyone? Messages stay saved in Supabase, but old rows will be hidden for the whole room.`)) return;
+  const now = new Date().toISOString();
+  localStorage.setItem(`cleared:${roomCode}:${room}:${me}`, now);
+  const { error } = await client.from('room_clears').upsert(
+    { room_code: roomCode, room, cleared_before: now, cleared_by: me },
+    { onConflict: 'room_code,room' }
+  );
+  if (error) { $('status').textContent = 'Clear View failed: ' + error.message; return; }
+  $('status').textContent = `${room} view cleared for everyone by ${me}`;
   loadMessages();
-};
-
-let selectedCell = 'C2';
-let mergeEndCell = null;
-let formatCache = {};
-let undoStack = [];
-let sortMode = null, authorFilter = '', dedupeMode = false, sheetProtected = false, zoomLevel = 13, lastMessages = [];
-
-async function applyFormats() {
-  if (!roomCode) return;
-  const { data } = await client.from('cell_formats').select('*').eq('room_code', roomCode).eq('room', room);
-  formatCache = {};
-  (data || []).forEach(f => formatCache[f.cell_key] = f);
-  document.querySelectorAll('td[data-cell]').forEach(td => {
-    const f = formatCache[td.dataset.cell];
-    td.removeAttribute('colspan'); td.style.display = '';
-    if (!f) return;
-    if (f.fill) td.style.background = f.fill;
-    if (f.font_color) td.style.color = f.font_color;
-    td.style.fontWeight = f.bold ? '700' : '';
-    td.style.fontStyle = f.italic ? 'italic' : '';
-    td.style.textDecoration = f.underline ? 'underline' : '';
-    td.style.textAlign = f.colspan > 1 ? 'center' : '';
-    if (f.colspan > 1) {
-      td.colSpan = f.colspan;
-      let next = td.nextElementSibling;
-      for (let i = 1; i < f.colspan && next; i++) { const hide = next; next = next.nextElementSibling; hide.style.display = 'none'; }
-    }
-  });
-}
-
-function applyOneFormat(cellKey, f) {
-  const td = document.querySelector(`td[data-cell="${cellKey}"]`);
-  if (!td) return;
-  td.style.background = f?.fill || '';
-  td.style.color = f?.font_color || '';
-  td.style.fontWeight = f?.bold ? '700' : '';
-  td.style.fontStyle = f?.italic ? 'italic' : '';
-  td.style.textDecoration = f?.underline ? 'underline' : '';
-}
-
-async function saveFormat(patch, recordUndo = true) {
-  if (sheetProtected) { $('status').textContent = 'Sheet is protected'; return; }
-  if (!me || !roomCode || !selectedCell) { openJoin(); return; }
-  const existing = formatCache[selectedCell] ? { ...formatCache[selectedCell] } : null;
-  if (recordUndo) undoStack.push({ cell: selectedCell, previous: existing });
-  const row = { room_code: roomCode, room, cell_key: selectedCell, fill: existing?.fill || null,
-    font_color: existing?.font_color || null, bold: !!existing?.bold, italic: !!existing?.italic,
-    underline: !!existing?.underline, colspan: existing?.colspan || 1, updated_by: me, ...patch };
-  formatCache[selectedCell] = row;
-  applyOneFormat(selectedCell, row); // instant, no waiting for Supabase
-  if (patch.colspan) await applyFormats();
-  const { error } = await client.from('cell_formats').upsert(row, { onConflict: 'room_code,room,cell_key' });
-  if (error) $('status').textContent = 'Format failed: ' + error.message;
-  else $('status').textContent = `Formatted ${selectedCell}`;
-}
-
-async function undoFormat() {
-  const last = undoStack.pop();
-  if (!last) { $('status').textContent = 'Nothing to undo'; return; }
-  selectedCell = last.cell;
-  $('nameBox').value = selectedCell;
-  if (!last.previous) {
-    delete formatCache[selectedCell];
-    applyOneFormat(selectedCell, null);
-    await client.from('cell_formats').delete().eq('room_code', roomCode).eq('room', room).eq('cell_key', selectedCell);
-  } else {
-    formatCache[selectedCell] = last.previous;
-    applyOneFormat(selectedCell, last.previous);
-    await client.from('cell_formats').upsert(last.previous, { onConflict: 'room_code,room,cell_key' });
-  }
-  await applyFormats();
-  $('status').textContent = `Undid formatting on ${selectedCell}`;
-}
-
-document.querySelector('.sheetwrap').addEventListener('click', e => {
-  const td = e.target.closest('td[data-cell]');
-  if (!td) return;
-  if (e.shiftKey) {
-    mergeEndCell = td.dataset.cell;
-    $('status').textContent = `Merge range ${selectedCell}:${mergeEndCell} — click Merge & Center`;
-    return;
-  }
-  selectedCell = td.dataset.cell; mergeEndCell = null;
-  document.querySelectorAll('td.cell-selected').forEach(x => x.classList.remove('cell-selected'));
-  td.classList.add('cell-selected');
-  $('nameBox').value = selectedCell;
-  $('status').textContent = `Selected ${selectedCell}`;
-});
-
-$('fillColour').addEventListener('change', e => saveFormat({ fill: e.target.value }));
-$('fontColour').addEventListener('change', e => saveFormat({ font_color: e.target.value }));
-$('boldBtn').onclick = () => saveFormat({ bold: !(formatCache[selectedCell]?.bold) });
-$('italicBtn').onclick = () => saveFormat({ italic: !(formatCache[selectedCell]?.italic) });
-$('underlineBtn').onclick = () => saveFormat({ underline: !(formatCache[selectedCell]?.underline) });
-$('mergeBtn').onclick = () => {
-  const col = c => c.replace(/[0-9]/g, '').charCodeAt(0);
-  const existing = formatCache[selectedCell]?.colspan || 1;
-  let span = 1;
-  if (existing > 1) span = 1;
-  else if (mergeEndCell) span = Math.max(1, Math.abs(col(mergeEndCell) - col(selectedCell)) + 1);
-  else span = 2;
-  saveFormat({ colspan: span });
 };
 
 $('undoBtn').onclick = undoFormat;
