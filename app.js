@@ -277,3 +277,23 @@ $('protectBtn').onclick = () => { sheetProtected = !sheetProtected; $('status').
 $('commentBtn').onclick = () => { $('composer').value = '💬 Comment on ' + selectedCell + ': '; $('composer').focus(); };
 $('helpBtn').onclick = () => alert('GitHub Pages = front end. Supabase = database + realtime. Sheet tabs = rooms. Formula bar = message box.');
 $('shortcutsBtn').onclick = () => alert('Enter = send\nCtrl/Cmd+Z = undo formatting\nShift+click = select merge range\nClick cell = select');
+
+function moveSelection(dCol, dRow) {
+  const match = selectedCell.match(/^([A-J])(\d+)$/);
+  if (!match) return;
+  const col = Math.min(9, Math.max(0, match[1].charCodeAt(0) - 65 + dCol));
+  const row = Math.min(34, Math.max(1, Number(match[2]) + dRow));
+  selectedCell = String.fromCharCode(65 + col) + row;
+  document.querySelectorAll('td.cell-selected').forEach(x => x.classList.remove('cell-selected'));
+  const td = document.querySelector(`td[data-cell="${selectedCell}"]`);
+  if (td) { td.classList.add('cell-selected'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  $('nameBox').value = selectedCell;
+  $('status').textContent = `Selected ${selectedCell}`;
+}
+document.addEventListener('keydown', e => {
+  const typing = ['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
+  if (typing && e.key !== 'Escape') return;
+  const moves = { ArrowDown:[0,1], ArrowUp:[0,-1], ArrowRight:[1,0], ArrowLeft:[-1,0], Enter:[0,1], Tab:[e.shiftKey?-1:1,0] };
+  if (moves[e.key]) { e.preventDefault(); moveSelection(...moves[e.key]); }
+  if (e.key === 'Escape') document.activeElement?.blur();
+});
