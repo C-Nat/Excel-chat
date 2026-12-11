@@ -92,8 +92,23 @@ async function send() {
   if (!body) return;
   if (!me || !roomCode) { openJoin(); return; }
   $('composer').value = '';
-  const { error } = await client.from('messages').insert({ room_code: roomCode, room, author: me, body, kind: 'message' });
-  if (error) $('status').textContent = 'Send failed: ' + error.message;
+  $('status').textContent = 'Sending…';
+  const { data, error } = await client.from('messages')
+    .insert({ room_code: roomCode, room, author: me, body, kind: 'message' })
+    .select().single();
+  if (error) {
+    $('status').textContent = 'Send failed: ' + error.message;
+    $('composer').value = body;
+    return;
+  }
+  // If Clear View timestamp is ahead of this message, nudge local clear back so sender sees it.
+  const key = `cleared:${roomCode}:${room}:${me}`;
+  const localClear = localStorage.getItem(key);
+  if (localClear && data?.created_at && localClear >= data.created_at) {
+    localStorage.setItem(key, new Date(new Date(data.created_at).getTime() - 1000).toISOString());
+  }
+  $('status').textContent = 'Sent';
+  await loadMessages();
 }
 
 function openJoin() { $('nameInput').value = me; $('codeInput').value = roomCode; $('joinDialog').showModal(); }
