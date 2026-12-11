@@ -65,8 +65,8 @@ $('confirmJoin').onclick = e => { e.preventDefault(); $('joinDialog').close(); j
 $('sendBtn').onclick = send;
 $('composer').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 $('clearBtn').onclick = () => $('composer').value = '';
-document.querySelectorAll('.tabs button[data-room]').forEach(btn => btn.onclick = async () => {
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+document.querySelectorAll('.sheettabs button[data-room]').forEach(btn => btn.onclick = async () => {
+  document.querySelectorAll('.sheettabs button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active'); room = btn.dataset.room;
   $('status').textContent = me ? `Joined ${room} as ${me}` : 'Not joined';
   if (me && roomCode) { subscribe(); await loadMessages(); await heartbeat(); }
