@@ -9,36 +9,52 @@
 <script src="config.js"></script>
 </head>
 <body>
-<header class="titlebar"><span class="xl">X</span><strong>ChatRoom.xlsx</strong><span class="saved">Saved to Supabase</span></header>
+<header class="titlebar">
+  <span class="xl">X</span><span class="autosave">AutoSave ●</span><strong>ChatRoom.xlsx</strong>
+  <span class="saved">Saved to Supabase</span><span class="window">— □ ×</span>
+</header>
+<section class="ribbon-tabs"><b>File</b><span class="active">Home</span><span>Insert</span><span>Data</span><span>Review</span><span>View</span><span>Help</span></section>
 <section class="ribbon">
-  <button id="joinBtn">Join Sheet</button><button id="clearBtn">Clear</button>
-  <span class="formula-label">fx</span><input id="composer" placeholder='Type a message, press Enter. e.g. =SAY("nat","hello")' maxlength="500" />
+  <div class="tool"><button id="joinBtn">👤<br>Join</button><button id="clearBtn">🧹<br>Clear</button></div>
+  <div class="tool fontbox"><span>Calibri</span><span>11</span><b>B</b><i>I</i><u>U</u></div>
+  <div class="tool"><button id="sumBtn">Σ<br>AutoSum</button><button id="sortBtn">⇅<br>Sort</button></div>
+  <div class="tell">Tell me what you want to do…</div>
+</section>
+<section class="formulabar">
+  <input id="nameBox" value="C2" readonly /><span class="fx">fx</span>
+  <input id="composer" placeholder='Type a message, press Enter. e.g. =SAY("nat","hello")' maxlength="500" />
   <button id="sendBtn">Enter ↵</button>
 </section>
 <main>
   <aside>
     <h3>Who's here</h3><ul id="presence"></ul>
     <h3>How it works</h3>
-    <p><b>Front end:</b> this page on GitHub Pages.</p>
-    <p><b>Back end:</b> Supabase stores rows and pushes updates.</p>
-    <p><b>Privacy:</b> friends need the room code in the link. Casual privacy, not bank-grade.</p>
+    <p><b>Front end:</b> GitHub Pages.</p>
+    <p><b>Back end:</b> Supabase rows + realtime.</p>
+    <p><b>Privacy:</b> room code in the link.</p>
   </aside>
   <section class="sheetwrap">
-    <table><thead><tr><th></th><th>A · Time</th><th>B · Who</th><th>C · Message</th><th>D · Reactions</th></tr></thead>
-    <tbody id="rows"></tbody></table>
+    <table>
+      <thead>
+        <tr class="letters"><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th></tr>
+        <tr><th>1</th><th>Time</th><th>Who</th><th>Message</th><th>Reactions</th><th></th><th></th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
   </section>
 </main>
 <nav class="tabs">
   <button data-room="Lobby" class="active">Lobby</button><button data-room="Random">Random</button>
   <button data-room="Ideas">Ideas</button><button data-room="Help Desk">Help Desk</button>
-  <span id="status">Not joined</span>
+  <span id="status">Ready</span>
 </nav>
+<footer class="statusbar"><span>Ready</span><span id="stats">Count: 0</span><span>100% ───●─── +</span></footer>
 <dialog id="joinDialog">
   <form method="dialog">
     <h2>Open workbook</h2>
     <label>Display name <input id="nameInput" required maxlength="24" placeholder="nat" /></label>
     <label>Room code <input id="codeInput" required maxlength="64" placeholder="friends-only-code" /></label>
-    <p class="hint">Share the link with <code>#code=your-secret-code</code> at the end so friends only type their name.</p>
+    <p class="hint">Share the link with <code>#code=your-secret-code</code> so friends only type their name.</p>
     <button id="confirmJoin" value="default">Join</button>
   </form>
 </dialog>

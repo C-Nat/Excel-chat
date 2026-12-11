@@ -14,7 +14,8 @@ async function loadMessages() {
   $('rows').innerHTML = data.map((m, i) => `
     <tr><td>${i + 2}</td><td>${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
     <td><b>${esc(m.author)}</b></td><td class="${m.kind === 'system' ? 'system' : ''}">${esc(m.body)}</td>
-    <td><button class="reaction" data-id="${m.id}">👍 ${m.likes || 0}</button></td></tr>`).join('');
+    <td><button class="reaction" data-id="${m.id}">👍 ${m.likes || 0}</button></td><td></td><td></td><td></td></tr>`).join('');
+  $('stats').textContent = `Count: ${data.length} · Sum likes: ${data.reduce((a,m)=>a+(m.likes||0),0)}`;
   document.querySelectorAll('.reaction').forEach(btn => btn.onclick = async () => {
     const row = data.find(x => String(x.id) === btn.dataset.id);
     await client.from('messages').update({ likes: (row.likes || 0) + 1 }).eq('id', row.id);
@@ -72,3 +73,6 @@ document.querySelectorAll('.tabs button[data-room]').forEach(btn => btn.onclick 
 });
 setInterval(heartbeat, 8000);
 if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode; join(); } else openJoin();
+
+$('sumBtn').onclick = () => { $('composer').value = '=SUM(D2:D100)'; $('composer').focus(); };
+$('sortBtn').onclick = loadMessages;
