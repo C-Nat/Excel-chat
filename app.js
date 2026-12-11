@@ -95,6 +95,13 @@ async function join(manual = true) {
 
 async function send() {
   const body = $('composer').value.trim();
+  if (room === 'Wordle') {
+    const guess = body.toUpperCase();
+    if (!/^[A-Z]{5}$/.test(guess)) { $('status').textContent = 'Wordle: type exactly 5 letters'; return; }
+    wordleGuesses.push(guess); wordleCurrent = ''; $('composer').value = '';
+    localStorage.setItem('wordle-guesses', JSON.stringify(wordleGuesses));
+    renderWordle(); return;
+  }
   if (!body) return;
   if (!me || !roomCode) { openJoin(); return; }
   if (await handleFormulaCommand(body)) { $('composer').value = ''; return; }
