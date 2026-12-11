@@ -8,19 +8,34 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function loadMessages() {
-  const { data, error } = await client.from('messages').select('*')
-    .eq('room_code', roomCode).eq('room', room).order('created_at', { ascending: true }).limit(200);
+  const clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
+  let query = client.from('messages').select('*').eq('room_code', roomCode).eq('room', room);
+  if (clearedBefore) query = query.gt('created_at', clearedBefore);
+  const { data, error } = await query.order('created_at', { ascending: true }).limit(200);
   if (error) { $('status').textContent = 'Supabase error: ' + error.message; return; }
+  const ids = data.map(m => m.id);
+  let counts = {}, mine = new Set();
+  if (ids.length) {
+    const { data: reacts } = await client.from('reactions').select('*').in('message_id', ids).eq('emoji', '👍');
+    (reacts || []).forEach(r => { counts[r.message_id] = (counts[r.message_id] || 0) + 1; if (r.name === me) mine.add(r.message_id); });
+  }
   $('rows').innerHTML = data.map((m, i) => `
-    <tr><td>${i + 2}</td><td>${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+    <tr><td class="rownum">${i + 2}</td><td>${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
     <td><b>${esc(m.author)}</b></td><td class="${m.kind === 'system' ? 'system' : 'selected'}">${esc(m.body)}</td>
-    <td><button class="reaction" data-id="${m.id}">👍 ${m.likes || 0}</button></td><td></td><td></td><td></td></tr>`).join('');
-  $('stats').textContent = `Count: ${data.length} · Sum likes: ${data.reduce((a,m)=>a+(m.likes||0),0)}`;
+    <td><button class="reaction ${mine.has(m.id) ? 'mine' : ''}" data-id="${m.id}">👍 ${counts[m.id] || 0}</button></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+  $('stats').textContent = `Count: ${data.length} · Sum likes: ${Object.values(counts).reduce((a,b)=>a+b,0)}`;
   document.querySelectorAll('.reaction').forEach(btn => btn.onclick = async () => {
-    const row = data.find(x => String(x.id) === btn.dataset.id);
-    await client.from('messages').update({ likes: (row.likes || 0) + 1 }).eq('id', row.id);
+    const id = Number(btn.dataset.id);
+    if (mine.has(id)) {
+      await client.from('reactions').delete().eq('message_id', id).eq('name', me).eq('emoji', '👍');
+    } else {
+      await client.from('reactions').insert({ message_id: id, room_code: roomCode, name: me, emoji: '👍' });
+    }
+    loadMessages();
   });
-  const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(''); $('rows').insertAdjacentHTML('beforeend', emptyRows); document.querySelector('.sheetwrap').scrollTop = 0;
+  const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+  $('rows').insertAdjacentHTML('beforeend', emptyRows);
+  document.querySelector('.sheetwrap').scrollTop = 0;
 }
 
 async function heartbeat() {
@@ -37,6 +52,7 @@ function subscribe() {
   channel = client.channel('room-' + roomCode + '-' + room)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, loadMessages)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, heartbeat)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, loadMessages)
     .subscribe();
 }
 
@@ -76,3 +92,19 @@ if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode
 
 $('sumBtn').onclick = () => { $('composer').value = '=SUM(D2:D100)'; $('composer').focus(); };
 $('sortBtn').onclick = loadMessages;
+
+$('clearChatBtn').onclick = async () => {
+  if (!me || !roomCode) { openJoin(); return; }
+  if (!confirm(`Clear all messages in ${room}? This cannot be undone.`)) return;
+  const { error } = await client.from('messages').delete().eq('room_code', roomCode).eq('room', room);
+  if (error) { $('status').textContent = 'Clear failed: ' + error.message; return; }
+  $('status').textContent = `${room} cleared by ${me}`;
+  loadMessages();
+};
+
+$('clearViewBtn').onclick = () => {
+  if (!me || !roomCode) { openJoin(); return; }
+  localStorage.setItem(`cleared:${roomCode}:${room}:${me}`, new Date().toISOString());
+  $('status').textContent = `${room} view cleared for ${me} only`;
+  loadMessages();
+};
