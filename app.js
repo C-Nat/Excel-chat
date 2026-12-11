@@ -13,14 +13,14 @@ async function loadMessages() {
   if (error) { $('status').textContent = 'Supabase error: ' + error.message; return; }
   $('rows').innerHTML = data.map((m, i) => `
     <tr><td>${i + 2}</td><td>${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
-    <td><b>${esc(m.author)}</b></td><td class="${m.kind === 'system' ? 'system' : ''}">${esc(m.body)}</td>
+    <td><b>${esc(m.author)}</b></td><td class="${m.kind === 'system' ? 'system' : 'selected'}">${esc(m.body)}</td>
     <td><button class="reaction" data-id="${m.id}">👍 ${m.likes || 0}</button></td><td></td><td></td><td></td></tr>`).join('');
   $('stats').textContent = `Count: ${data.length} · Sum likes: ${data.reduce((a,m)=>a+(m.likes||0),0)}`;
   document.querySelectorAll('.reaction').forEach(btn => btn.onclick = async () => {
     const row = data.find(x => String(x.id) === btn.dataset.id);
     await client.from('messages').update({ likes: (row.likes || 0) + 1 }).eq('id', row.id);
   });
-  window.scrollTo(0, document.body.scrollHeight);
+  const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(''); $('rows').insertAdjacentHTML('beforeend', emptyRows); document.querySelector('.sheetwrap').scrollTop = 0;
 }
 
 async function heartbeat() {
@@ -29,7 +29,7 @@ async function heartbeat() {
     { onConflict: 'room_code,room,name' });
   const since = new Date(Date.now() - 20000).toISOString();
   const { data } = await client.from('presence').select('name').eq('room_code', roomCode).eq('room', room).gte('last_seen', since);
-  $('presence').innerHTML = (data || []).map(p => `<li>● ${esc(p.name)}</li>`).join('') || '<li>No one yet</li>';
+  const names=(data||[]).map(p=>p.name); const el=$('presenceText'); if(el) el.textContent = names.length ? names.join(', ') : 'Online';
 }
 
 function subscribe() {
@@ -40,13 +40,13 @@ function subscribe() {
     .subscribe();
 }
 
-async function join() {
+async function join(manual = true) {
   me = $('nameInput').value.trim(); roomCode = $('codeInput').value.trim();
   if (!me || !roomCode) return;
   localStorage.setItem('chatroom-name', me); localStorage.setItem('chatroom-code', roomCode);
   history.replaceState(null, '', '#code=' + encodeURIComponent(roomCode));
   $('status').textContent = `Joined ${room} as ${me}`;
-  await client.from('messages').insert({ room_code: roomCode, room, author: 'System', body: `${me} joined the sheet`, kind: 'system' });
+  if (manual) await client.from('messages').insert({ room_code: roomCode, room, author: 'System', body: `${me} joined the sheet`, kind: 'system' });
   subscribe(); await loadMessages(); await heartbeat();
 }
 
@@ -72,7 +72,7 @@ document.querySelectorAll('.tabs button[data-room]').forEach(btn => btn.onclick 
   if (me && roomCode) { subscribe(); await loadMessages(); await heartbeat(); }
 });
 setInterval(heartbeat, 8000);
-if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode; join(); } else openJoin();
+if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode; join(false); } else openJoin();
 
 $('sumBtn').onclick = () => { $('composer').value = '=SUM(D2:D100)'; $('composer').focus(); };
 $('sortBtn').onclick = loadMessages;
