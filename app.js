@@ -4,6 +4,11 @@ let me = localStorage.getItem('chatroom-name') || '';
 let roomCode = new URLSearchParams(location.hash.slice(1)).get('code') || localStorage.getItem('chatroom-code') || '';
 let room = 'Lobby';
 let channel = null;
+let selectedCell = 'C2';
+let mergeEndCell = null;
+let formatCache = {};
+let undoStack = [];
+let sortMode = null, authorFilter = '', dedupeMode = false, sheetProtected = false, zoomLevel = 13, lastMessages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -58,7 +63,7 @@ async function heartbeat() {
     { onConflict: 'room_code,room,name' });
   const since = new Date(Date.now() - 20000).toISOString();
   const { data } = await client.from('presence').select('name').eq('room_code', roomCode).eq('room', room).gte('last_seen', since);
-  const names=(data||[]).map(p=>p.name); const el=$('presenceText'); if(el) el.textContent = names.length ? names.join(', ') : 'Online';
+  const names=(data||[]).map(p=>p.name); const el=$('presenceText'); if(el) el.textContent = names.length ? `${names.length} online` : 'Online'; window.currentPresence = data || [];
 }
 
 function subscribe() {
@@ -210,4 +215,23 @@ document.addEventListener('keydown', e => {
   const moves = { ArrowDown:[0,1], ArrowUp:[0,-1], ArrowRight:[1,0], ArrowLeft:[-1,0], Enter:[0,1], Tab:[e.shiftKey?-1:1,0] };
   if (moves[e.key]) { e.preventDefault(); moveSelection(...moves[e.key]); }
   if (e.key === 'Escape') document.activeElement?.blur();
+});
+
+$('presenceBtn').onclick = async e => {
+  const panel = $('presencePanel');
+  if (!panel.hidden) { panel.hidden = true; return; }
+  const since = new Date(Date.now() - 30000).toISOString();
+  const { data } = await client.from('presence').select('name,room,last_seen')
+    .eq('room_code', roomCode).gte('last_seen', since).order('room').order('name');
+  const rows = (data || []).map(p => `<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #eee"><span>🟢 <b>${esc(p.name)}</b>${p.name === me ? ' (you)' : ''}</span><span style="color:#217346">${esc(p.room)}</span></div>`).join('');
+  panel.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Who's in the chat room</div>` +
+    (rows || '<div style="color:#666">No one online right now</div>') +
+    `<div style="color:#777;font-size:12px;margin-top:8px">Current sheet: ${esc(room)}</div>`;
+  const r = e.currentTarget.getBoundingClientRect();
+  panel.style.left = Math.max(8, r.right - 260) + 'px';
+  panel.style.top = (r.bottom + 4) + 'px';
+  panel.hidden = false;
+};
+document.addEventListener('click', e => {
+  if (!$('presencePanel').hidden && !e.target.closest('#presencePanel') && !e.target.closest('#presenceBtn')) $('presencePanel').hidden = true;
 });

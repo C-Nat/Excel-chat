@@ -22,7 +22,7 @@ dialog{border:1px solid #bbb;padding:22px;width:min(420px,92vw);font-family:"Seg
  <div class="group"><div class="fontrow"><button class="smallbtn">⇤</button><button class="smallbtn">⇔</button><button class="smallbtn">⇥</button></div><div class="fontrow"><button class="smallbtn">Wrap Text</button><button class="smallbtn" id="mergeBtn">Merge & Center</button></div><div class="group-label">Alignment</div></div>
  <div class="group"><div class="fontrow"><span class="box">General</span></div><div class="fontrow"><button class="smallbtn">%</button><button class="smallbtn">,</button><button class="smallbtn">.0→.00</button></div><div class="group-label">Number</div></div>
  <div class="group"><div class="tools"><button class="tool" id="sumBtn"><span class="icon">Σ</span>AutoSum</button><button class="tool" id="sortBtn"><span class="icon">⇅</span>Sort</button><button class="tool"><span class="icon">▦</span>PivotTable</button></div><div class="group-label">Editing</div></div>
- <div class="group"><div class="tools"><button class="tool"><span class="icon">🟢</span><span id="presenceText">Online</span></button></div><div class="group-label">Presence</div></div>
+ <div class="group"><div class="tools"><button class="tool" id="presenceBtn"><span class="icon">🟢</span><span id="presenceText">Online</span> ▾</button></div><div class="group-label">Presence</div></div>
 </section>
 
 <section class="ribbon ribbon-panel" data-panel="File" hidden>
@@ -52,6 +52,7 @@ dialog{border:1px solid #bbb;padding:22px;width:min(420px,92vw);font-family:"Seg
 <section class="ribbon ribbon-panel" data-panel="Help" hidden>
  <div class="group"><div class="tools"><button class="tool" id="helpBtn"><span class="icon">?</span>How This Works</button><button class="tool" id="shortcutsBtn"><span class="icon">⌨️</span>Shortcuts</button></div><div class="group-label">Help</div></div>
 </section>
+<div id="presencePanel" hidden style="position:absolute;z-index:60;background:#fff;border:1px solid #bbb;box-shadow:0 4px 16px #0003;padding:12px;min-width:240px"></div>
 <div id="palette" hidden style="position:absolute;z-index:50;background:#fff;border:1px solid #bbb;box-shadow:0 4px 16px #0003;padding:10px"></div>
 <section class="formulabar"><input id="nameBox" value="C2" readonly><span class="fx">fx</span><input id="composer" maxlength="500" placeholder='Type a message and press Enter — try =SAY("nat","hello")'><button id="sendBtn">Enter ↵</button></section>
 <main class="sheetwrap"><table><thead>
@@ -61,4 +62,4 @@ dialog{border:1px solid #bbb;padding:22px;width:min(420px,92vw);font-family:"Seg
 <nav class="sheettabs"><span class="nav">◀ ▶</span><button data-room="Lobby" class="active">Lobby</button><button data-room="Random">Random</button><button data-room="Ideas">Ideas</button><button data-room="Help Desk">Help Desk</button><span class="nav">＋</span><span id="status">Ready</span></nav>
 <footer class="statusbar"><span>Ready</span><span id="stats">Count: 0</span><span class="right"><span>Accessibility: Good to go</span><span>▦ ▤ ▥</span><span>100% ───●─── +</span></span></footer>
 <dialog id="joinDialog"><form method="dialog"><h2>Open workbook</h2><label>Display name<input id="nameInput" maxlength="24" placeholder="nat"></label><label>Room code<input id="codeInput" maxlength="64" placeholder="friends-only-code"></label><p class="hint">Share the link with <code>#code=your-secret-code</code> so friends only type their name.</p><button id="confirmJoin">Join</button></form></dialog>
-<script src="app.js?v=17"></script></body></html>
+<script src="app.js?v=19"></script></body></html>
