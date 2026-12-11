@@ -18,6 +18,7 @@ function renderEmptyGrid() {
 renderEmptyGrid();
 
 async function loadMessages() {
+ if (room === 'Wordle') { renderWordle(); return; }
  try {
   let clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
   const { data: clearRow } = await client.from('room_clears').select('cleared_before').eq('room_code', roomCode).eq('room', room).maybeSingle();
@@ -39,8 +40,8 @@ async function loadMessages() {
   }
   $('rows').innerHTML = data.map((m, i) => `
     <tr><td class="rownum">${i + 2}</td><td data-cell="A${i+2}">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
-    <td data-cell="B${i+2}"><b>${esc(m.author)}</b></td><td data-cell="C${i+2}" class="${m.kind === 'system' ? 'system' : '' }">${esc(m.body)}</td>
-    <td data-cell="D${i+2}"><button class="reaction ${mine.has(m.id) ? 'mine' : ''}" data-id="${m.id}">👍 ${counts[m.id] || 0}</button></td><td data-cell="E${i+2}"></td><td data-cell="F${i+2}"></td><td data-cell="G${i+2}"></td><td data-cell="H${i+2}"></td><td data-cell="I${i+2}"></td><td data-cell="J${i+2}"></td></tr>`).join('');
+    <td data-cell="B${i+2}"><b>${esc(m.author)}</b></td><td data-cell="C${i+2}" class="${m.kind === 'system' ? 'system' : ''}" style="${me && m.body.includes('@'+me) ? 'background:#fff2cc;font-weight:700' : ''}">${esc(m.body)}</td>
+    <td data-cell="D${i+2}"><button class="reaction ${mine.has(m.id) ? 'mine' : ''}" data-id="${m.id}">👍 ${counts[m.id] || 0}</button></td><td data-cell="E${i+2}"><button class="replyBtn" data-author="${esc(m.author)}" data-body="${esc(m.body)}">↩ Reply</button> <span class="seen" data-seen="${m.id}"></span></td><td data-cell="F${i+2}"></td><td data-cell="G${i+2}"></td><td data-cell="H${i+2}"></td><td data-cell="I${i+2}"></td><td data-cell="J${i+2}"></td></tr>`).join('');
   $('stats').textContent = `Count: ${data.length} · Sum likes: ${Object.values(counts).reduce((a,b)=>a+b,0)}`;
   document.querySelectorAll('.reaction').forEach(btn => btn.onclick = async () => {
     const id = Number(btn.dataset.id);
@@ -51,6 +52,11 @@ async function loadMessages() {
     }
     loadMessages();
   });
+  document.querySelectorAll('.replyBtn').forEach(btn => btn.onclick = () => {
+    $('composer').value = `↩ @${btn.dataset.author}: “${btn.dataset.body.slice(0,60)}” — `;
+    $('composer').focus();
+  });
+  markReadAndShowSeen(data);
   const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td>${['A','B','C','D','E','F','G','H','I','J'].map(c=>`<td data-cell="${c}${data.length+k+2}"></td>`).join('')}</tr>`).join('');
   $('rows').insertAdjacentHTML('beforeend', emptyRows);
   await applyFormats(); document.querySelector('.sheetwrap').scrollTop = 0;
@@ -91,6 +97,7 @@ async function send() {
   const body = $('composer').value.trim();
   if (!body) return;
   if (!me || !roomCode) { openJoin(); return; }
+  if (await handleFormulaCommand(body)) { $('composer').value = ''; return; }
   $('composer').value = '';
   $('status').textContent = 'Sending…';
   const { data, error } = await client.from('messages')
@@ -330,4 +337,111 @@ $('presenceBtn').onclick = async e => {
 };
 document.addEventListener('click', e => {
   if (!$('presencePanel').hidden && !e.target.closest('#presencePanel') && !e.target.closest('#presenceBtn')) $('presencePanel').hidden = true;
+});
+
+async function postSystem(body, kind='message') {
+  const { error } = await client.from('messages').insert({ room_code: roomCode, room, author: me, body, kind });
+  if (error) $('status').textContent = 'Send failed: ' + error.message;
+  await loadMessages();
+}
+async function handleFormulaCommand(raw) {
+  const t = raw.trim();
+  let m;
+  if (m = t.match(/^=ROLL\((\d+)?\)$/i)) {
+    const sides = Math.min(1000, Math.max(2, Number(m[1] || 6)));
+    await postSystem(`🎲 =ROLL(${sides}) → ${1 + Math.floor(Math.random()*sides)}`);
+    return true;
+  }
+  if (/^=MEME\(\)$/i.test(t)) {
+    const memes = ['#REF! — my motivation','Circular reference: me avoiding work by organising work','VLOOKUP could never find my weekend','Merged cells: chaos, but make it pretty','PivotTable? More like pivot-my-life-around','Error 404: focus not found','SUM of all fears = Monday','Conditional formatting my mood: red'];
+    await postSystem('😂 ' + memes[Math.floor(Math.random()*memes.length)]);
+    return true;
+  }
+  if (m = t.match(/^=POLL\((.*)\)$/i)) {
+    const parts = [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+    if (parts.length >= 3) {
+      await postSystem(`📊 POLL: ${parts[0]} — vote by reacting: ` + parts.slice(1).map((o,i)=>`${['1️⃣','2️⃣','3️⃣','4️⃣'][i]} ${o}`).join(' · '), 'poll');
+      $('status').textContent = 'Poll posted — friends vote with 👍 for now, options in message';
+      return true;
+    }
+  }
+  if (m = t.match(/^=REMIND\("([^"]+)"\s*,\s*"([^"]+)"\)$/i)) {
+    await postSystem(`⏰ Reminder set by ${me}: “${m[1]}” at ${m[2]}`);
+    return true;
+  }
+  if (/^=HELP\(\)$/i.test(t)) {
+    $('status').textContent = 'Try =ROLL(20), =MEME(), =POLL("Lunch?","Sushi","Burger"), =REMIND("standup","15:00")';
+    return true;
+  }
+  return false;
+}
+async function markReadAndShowSeen(data) {
+  if (!data.length || !me) return;
+  const last = data[data.length-1];
+  await client.from('message_reads').upsert(
+    { room_code: roomCode, room, name: me, last_read_id: last.id, read_at: new Date().toISOString() },
+    { onConflict: 'room_code,room,name' });
+  const { data: reads } = await client.from('message_reads').select('name,last_read_id').eq('room_code', roomCode).eq('room', room);
+  document.querySelectorAll('[data-seen]').forEach(el => {
+    const id = Number(el.dataset.seen);
+    const seenBy = (reads||[]).filter(r => r.last_read_id >= id).map(r => r.name);
+    el.textContent = seenBy.length ? `✓✓ ${seenBy.length}` : '';
+    el.title = seenBy.length ? 'Seen by ' + seenBy.join(', ') : '';
+  });
+}
+// Boss key: Esc twice toggles fake budget
+let lastEsc = 0;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const now = Date.now();
+  if (now - lastEsc < 600) {
+    const o = $('bossOverlay'); o.hidden = !o.hidden;
+    $('status').textContent = o.hidden ? 'Back to chat' : 'Q4 Forecast';
+  }
+  lastEsc = now;
+});
+// Excel Wordle
+const WORDLE_WORDS = ['PIVOT','CELLS','SHEET','CHART','MERGE','AUDIT','TOTAL','RANGE','INDEX','MATCH','ARRAY','VALUE','ERROR','MACRO','TABLE'];
+let wordleAnswer = WORDLE_WORDS[new Date().getDate() % WORDLE_WORDS.length];
+let wordleGuesses = JSON.parse(localStorage.getItem('wordle-guesses') || '[]');
+let wordleCurrent = '';
+function renderWordle() {
+  const rows = [];
+  for (let r = 0; r < 6; r++) {
+    const guess = wordleGuesses[r] || (r === wordleGuesses.length ? wordleCurrent : '');
+    let cells = `<td class="rownum">${r+2}</td><td data-cell="A${r+2}">${r===0?'Wordle':''}</td>`;
+    for (let c = 0; c < 5; c++) {
+      const ch = guess[c] || '';
+      let bg = '';
+      if (wordleGuesses[r]) {
+        if (wordleAnswer[c] === ch) bg = '#548235';
+        else if (wordleAnswer.includes(ch)) bg = '#bf8f00';
+        else bg = '#595959';
+      }
+      cells += `<td data-cell="${'BCDEF'[c]}${r+2}" style="text-align:center;font-weight:800;font-size:18px;color:${bg?'#fff':'#262626'};background:${bg}">${ch}</td>`;
+    }
+    cells += `<td data-cell="G${r+2}">${r===0?'Type 5 letters + Enter':''}</td><td data-cell="H${r+2}"></td><td data-cell="I${r+2}"></td><td data-cell="J${r+2}"></td>`;
+    rows.push(`<tr>${cells}</tr>`);
+  }
+  $('rows').innerHTML = rows.join('');
+  const won = wordleGuesses.includes(wordleAnswer);
+  $('status').textContent = won ? `🎉 Solved in ${wordleGuesses.length}! Answer: ${wordleAnswer}` :
+    wordleGuesses.length >= 6 ? `Out of guesses — answer was ${wordleAnswer}` :
+    `Excel Wordle: guess ${wordleGuesses.length+1}/6 — type letters, Enter to submit`;
+  $('composer').placeholder = 'Wordle guess…';
+}
+document.addEventListener('keydown', e => {
+  if (room !== 'Wordle') return;
+  if (/^[a-zA-Z]$/.test(e.key) && wordleCurrent.length < 5 && document.activeElement !== $('composer')) {
+    wordleCurrent += e.key.toUpperCase(); renderWordle();
+  } else if (e.key === 'Backspace' && document.activeElement !== $('composer')) {
+    wordleCurrent = wordleCurrent.slice(0,-1); renderWordle();
+  } else if (e.key === 'Enter') {
+    const guess = (document.activeElement === $('composer') ? $('composer').value.trim().toUpperCase() : wordleCurrent);
+    if (/^[A-Z]{5}$/.test(guess)) {
+      wordleGuesses.push(guess); wordleCurrent = ''; $('composer').value = '';
+      localStorage.setItem('wordle-guesses', JSON.stringify(wordleGuesses));
+      renderWordle();
+    }
+  }
 });
