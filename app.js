@@ -1,65 +1,333 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChatRoom.xlsx - Excel</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
-<style>
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:"Segoe UI",Calibri,Arial,sans-serif;color:#262626;background:#fff;overflow:hidden;font-size:13px}
-.titlebar{height:34px;background:#217346;color:#fff;display:flex;align-items:center;padding:0 10px;gap:16px}.xl{font-weight:900;background:#fff;color:#217346;padding:1px 6px;border-radius:2px}.quick{letter-spacing:10px;opacity:.95}.filename{position:absolute;left:50%;transform:translateX(-50%);font-weight:600}.title-right{margin-left:auto;display:flex;gap:18px;align-items:center}.search{border:1px solid #ffffff66;padding:3px 10px;width:170px;color:#eafff1}
-.tabsbar{height:30px;background:#217346;color:#fff;display:flex;align-items:end;padding:0 12px;gap:4px}.tabsbar span{padding:6px 13px;cursor:pointer}.no-gridlines td,.no-gridlines th{border-color:transparent!important}.tabsbar .active{background:#f3f3f3;color:#217346;font-weight:700;border-radius:3px 3px 0 0}
-.ribbon[hidden]{display:none!important}.ribbon{height:92px;background:#f3f3f3;border-bottom:1px solid #d4d4d4;display:flex;padding:6px 10px;overflow:hidden}.group{border-right:1px solid #d8d8d8;padding:0 10px;text-align:center;min-width:max-content}.group-label{font-size:11px;color:#666;margin-top:3px}.tools{display:flex;gap:3px;align-items:start}.tool{border:0;background:transparent;font:inherit;font-size:11px;padding:4px 7px;cursor:pointer;border-radius:3px}.tool:hover{background:#dcefe2}.tool .icon{display:block;font-size:22px;line-height:26px}.fontrow{display:flex;gap:5px;margin:3px 0}.box{background:#fff;border:1px solid #c8c8c8;padding:3px 8px}.smallbtn{border:1px solid transparent;background:transparent;padding:3px 6px;font:inherit;cursor:pointer}.smallbtn:hover{background:#dcefe2}
-.formulabar{height:34px;display:flex;align-items:center;gap:0;border-bottom:1px solid #d4d4d4;background:#fff}#nameBox{width:110px;border:0;border-right:1px solid #d4d4d4;padding:8px;text-align:center;font:inherit}.fx{width:42px;text-align:center;font-style:italic;font-weight:700;color:#555;border-right:1px solid #e2e2e2;padding:8px}#composer{flex:1;border:0;outline:none;padding:8px 12px;font:inherit;font-size:14px}#sendBtn{border:0;background:#217346;color:#fff;padding:8px 16px;cursor:pointer;font:inherit}
-.sheetwrap{height:calc(100vh - 220px);overflow:auto;background:#fff}table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content;min-width:100%}th,td{border-right:1px solid #d9d9d9;border-bottom:1px solid #d9d9d9;height:24px;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}thead th{position:sticky;top:0;background:#f2f2f2;text-align:center;color:#444;z-index:2}.letters th{top:0;height:22px}.headers th{top:22px;background:#eaf4ee;font-weight:700;color:#217346;text-align:left}.rownum{width:42px;text-align:center!important;background:#f2f2f2;color:#666;position:sticky;left:0}.colA{width:92px}.colB{width:150px}.colC{width:620px}.colD{width:150px}.colX{width:96px}.system{color:#777;font-style:italic}.selected{box-shadow:inset 0 0 0 2px #217346}td.cell-selected{box-shadow:inset 0 0 0 2px #217346;background:#eaf4ee}input[type=color]{width:30px;height:24px;border:1px solid #c8c8c8;background:#fff;padding:1px;cursor:pointer}.reaction{border:0;background:transparent;cursor:pointer;font:inherit;padding:2px 8px;border-radius:3px}.reaction.mine{background:#c6efce;box-shadow:inset 0 0 0 1px #217346;font-weight:700}.databar{background:linear-gradient(90deg,#b7e1c5 var(--p),transparent var(--p))}
-.sheettabs{height:34px;background:#f3f3f3;border-top:1px solid #d4d4d4;display:flex;align-items:end;padding:0 10px;gap:3px}.nav{padding:7px 6px;color:#666}.sheettabs button{border:1px solid #d0d0d0;border-bottom:0;background:#e9e9e9;padding:7px 16px;font:inherit;cursor:pointer}.sheettabs button.active{background:#fff;color:#217346;font-weight:700;box-shadow:inset 0 -3px #217346}#status{margin-left:auto;padding:8px;color:#555}
-.statusbar{height:26px;background:#217346;color:#fff;display:flex;align-items:center;gap:28px;padding:0 12px;font-size:12px}.statusbar .right{margin-left:auto;display:flex;gap:22px}
-dialog{border:1px solid #bbb;padding:22px;width:min(420px,92vw);font-family:"Segoe UI",Calibri,sans-serif}dialog label{display:block;margin:14px 0}dialog input{display:block;width:100%;padding:10px;margin-top:5px}.hint{color:#666}
-@media(max-width:800px){.group:nth-child(n+4),.search{display:none}.colC{width:360px}.filename{position:static;transform:none}}
-</style></head><body>
-<header class="titlebar"><span class="xl">X</span><span class="quick">▣</span><button id="undoBtn" style="background:transparent;border:0;color:#fff;cursor:pointer;font:inherit" title="Undo (Ctrl+Z)">↶ Undo</button><span>▼</span><span>AutoSave ●</span><span class="filename">ChatRoom.xlsx</span><span class="title-right"><span class="search">Search</span><span>Saved to Supabase</span><span>— □ ×</span></span></header>
-<nav class="tabsbar"><span data-tab="File">File</span><span class="active" data-tab="Home">Home</span><span data-tab="Insert">Insert</span><span data-tab="Draw">Draw</span><span data-tab="Page Layout">Page Layout</span><span data-tab="Formulas">Formulas</span><span data-tab="Data">Data</span><span data-tab="Review">Review</span><span data-tab="View">View</span><span data-tab="Help">Help</span></nav>
-<section class="ribbon">
- <div class="group"><div class="tools"><button class="tool" id="joinBtn"><span class="icon">👤</span>Join</button><button class="tool" id="clearBtn"><span class="icon">🧹</span>Clear</button><button class="tool" id="clearViewBtn"><span class="icon">🙈</span>Clear View</button></div><div class="group-label">Clipboard</div></div>
- <div class="group"><div class="fontrow"><span class="box">Calibri</span><span class="box">11</span></div><div class="fontrow"><button class="smallbtn" id="boldBtn"><b>B</b></button><button class="smallbtn" id="italicBtn"><i>I</i></button><button class="smallbtn" id="underlineBtn"><u>U</u></button><button class="smallbtn" id="fontColourBtn" title="Font colour">A<span style="color:#c00000">▾</span></button><button class="smallbtn" id="fillColourBtn" title="Fill colour">🪣▾</button><input type="color" id="fontColour" value="#262626" hidden><input type="color" id="fillColour" value="#fff2cc" hidden></div><div class="group-label">Font</div></div>
- <div class="group"><div class="fontrow"><button class="smallbtn">⇤</button><button class="smallbtn">⇔</button><button class="smallbtn">⇥</button></div><div class="fontrow"><button class="smallbtn">Wrap Text</button><button class="smallbtn" id="mergeBtn">Merge & Center</button></div><div class="group-label">Alignment</div></div>
- <div class="group"><div class="fontrow"><span class="box">General</span></div><div class="fontrow"><button class="smallbtn">%</button><button class="smallbtn">,</button><button class="smallbtn">.0→.00</button></div><div class="group-label">Number</div></div>
- <div class="group"><div class="tools"><button class="tool" id="sumBtn"><span class="icon">Σ</span>AutoSum</button><button class="tool" id="sortBtn"><span class="icon">⇅</span>Sort</button><button class="tool"><span class="icon">▦</span>PivotTable</button></div><div class="group-label">Editing</div></div>
- <div class="group"><div class="tools"><button class="tool" id="presenceBtn"><span class="icon">🟢</span><span id="presenceText">Online</span> ▾</button></div><div class="group-label">Presence</div></div>
-</section>
+const cfg = window.CHATROOM_CONFIG;
+const client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+let me = localStorage.getItem('chatroom-name') || '';
+let roomCode = new URLSearchParams(location.hash.slice(1)).get('code') || localStorage.getItem('chatroom-code') || '';
+let room = 'Lobby';
+let channel = null;
+let selectedCell = 'C2';
+let mergeEndCell = null;
+let formatCache = {};
+let undoStack = [];
+let sortMode = null, authorFilter = '', dedupeMode = false, sheetProtected = false, zoomLevel = 13, lastMessages = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-<section class="ribbon ribbon-panel" data-panel="File" hidden>
- <div class="group"><div class="tools"><button class="tool" id="exportBtn"><span class="icon">⬇️</span>Export CSV</button><button class="tool" id="shareBtn"><span class="icon">🔗</span>Copy Link</button><button class="tool" id="printBtn"><span class="icon">🖨️</span>Print</button></div><div class="group-label">File</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Insert" hidden>
- <div class="group"><div class="tools"><button class="tool insert-emoji" data-e="😂"><span class="icon">😂</span>Emoji</button><button class="tool insert-emoji" data-e="🔥"><span class="icon">🔥</span>Fire</button><button class="tool" id="insertLinkBtn"><span class="icon">🔗</span>Link</button><button class="tool" id="insertChartBtn"><span class="icon">📊</span>Chart</button></div><div class="group-label">Insert</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Draw" hidden>
- <div class="group"><div class="tools"><button class="tool draw-tool" data-c="#fff2cc"><span class="icon">🖍️</span>Highlight</button><button class="tool draw-tool" data-c="#f8cbad"><span class="icon">✏️</span>Pen</button><button class="tool" id="eraserBtn"><span class="icon">🧽</span>Eraser</button></div><div class="group-label">Drawing Tools</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Page Layout" hidden>
- <div class="group"><div class="tools"><button class="tool" id="gridlinesBtn"><span class="icon">▦</span>Gridlines</button><button class="tool" id="freezeBtn"><span class="icon">❄️</span>Freeze Panes</button><button class="tool" id="zoomInBtn"><span class="icon">🔍</span>Zoom +</button><button class="tool" id="zoomOutBtn"><span class="icon">🔎</span>Zoom −</button></div><div class="group-label">Page Setup</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Formulas" hidden>
- <div class="group"><div class="tools"><button class="tool formula-btn" data-f="=SUM(D2:D100)"><span class="icon">Σ</span>SUM</button><button class="tool formula-btn" data-f="=AVERAGE(D2:D100)"><span class="icon">x̄</span>AVERAGE</button><button class="tool formula-btn" data-f="=COUNT(C2:C100)"><span class="icon">#</span>COUNT</button><button class="tool formula-btn" data-f='=IF(D2>0,"popular","quiet")'><span class="icon">ƒx</span>IF</button><button class="tool" id="calcBtn"><span class="icon">🧮</span>Calculate</button></div><div class="group-label">Function Library</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Data" hidden>
- <div class="group"><div class="tools"><button class="tool" id="sortAscBtn"><span class="icon">A↓</span>Sort A–Z</button><button class="tool" id="sortDescBtn"><span class="icon">Z↓</span>Sort Z–A</button><button class="tool" id="filterBtn"><span class="icon">▼</span>Filter</button><button class="tool" id="clearFilterBtn"><span class="icon">✕</span>Clear Filter</button><button class="tool" id="dedupeBtn"><span class="icon">⧉</span>Remove Duplicates</button></div><div class="group-label">Sort & Filter</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Review" hidden>
- <div class="group"><div class="tools"><button class="tool" id="spellBtn"><span class="icon">✓</span>Spelling</button><button class="tool" id="protectBtn"><span class="icon">🔒</span>Protect Sheet</button><button class="tool" id="commentBtn"><span class="icon">💬</span>New Comment</button></div><div class="group-label">Review</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="View" hidden>
- <div class="group"><div class="tools"><button class="tool" id="viewGridBtn"><span class="icon">▦</span>Gridlines</button><button class="tool" id="viewFreezeBtn"><span class="icon">❄️</span>Freeze Top Row</button><button class="tool" id="viewZoomInBtn"><span class="icon">＋</span>Zoom In</button><button class="tool" id="viewZoomOutBtn"><span class="icon">−</span>Zoom Out</button></div><div class="group-label">Workbook Views</div></div>
-</section>
-<section class="ribbon ribbon-panel" data-panel="Help" hidden>
- <div class="group"><div class="tools"><button class="tool" id="helpBtn"><span class="icon">?</span>How This Works</button><button class="tool" id="shortcutsBtn"><span class="icon">⌨️</span>Shortcuts</button></div><div class="group-label">Help</div></div>
-</section>
-<div id="presencePanel" hidden style="position:absolute;z-index:60;background:#fff;border:1px solid #bbb;box-shadow:0 4px 16px #0003;padding:12px;min-width:240px"></div>
-<div id="palette" hidden style="position:absolute;z-index:50;background:#fff;border:1px solid #bbb;box-shadow:0 4px 16px #0003;padding:10px"></div>
-<section class="formulabar"><input id="nameBox" value="C2" readonly><span class="fx">fx</span><input id="composer" maxlength="500" placeholder='Type a message and press Enter — try =SAY("nat","hello")'><button id="sendBtn">Enter ↵</button></section>
-<main class="sheetwrap"><table><thead>
-<tr class="letters"><th class="rownum"></th><th class="colA">A</th><th class="colB">B</th><th class="colC">C</th><th class="colD">D</th><th class="colX">E</th><th class="colX">F</th><th class="colX">G</th><th class="colX">H</th><th class="colX">I</th><th class="colX">J</th></tr>
-<tr class="headers"><th class="rownum">1</th><th>Time</th><th>Who</th><th>Message</th><th>Reactions</th><th></th><th></th><th></th><th></th><th></th><th></th></tr>
-</thead><tbody id="rows"><tr><td class="rownum">2</td><td data-cell="A2"></td><td data-cell="B2"></td><td data-cell="C2"></td><td data-cell="D2"></td><td data-cell="E2"></td><td data-cell="F2"></td><td data-cell="G2"></td><td data-cell="H2"></td><td data-cell="I2"></td><td data-cell="J2"></td></tr><tr><td class="rownum">3</td><td data-cell="A3"></td><td data-cell="B3"></td><td data-cell="C3"></td><td data-cell="D3"></td><td data-cell="E3"></td><td data-cell="F3"></td><td data-cell="G3"></td><td data-cell="H3"></td><td data-cell="I3"></td><td data-cell="J3"></td></tr><tr><td class="rownum">4</td><td data-cell="A4"></td><td data-cell="B4"></td><td data-cell="C4"></td><td data-cell="D4"></td><td data-cell="E4"></td><td data-cell="F4"></td><td data-cell="G4"></td><td data-cell="H4"></td><td data-cell="I4"></td><td data-cell="J4"></td></tr><tr><td class="rownum">5</td><td data-cell="A5"></td><td data-cell="B5"></td><td data-cell="C5"></td><td data-cell="D5"></td><td data-cell="E5"></td><td data-cell="F5"></td><td data-cell="G5"></td><td data-cell="H5"></td><td data-cell="I5"></td><td data-cell="J5"></td></tr><tr><td class="rownum">6</td><td data-cell="A6"></td><td data-cell="B6"></td><td data-cell="C6"></td><td data-cell="D6"></td><td data-cell="E6"></td><td data-cell="F6"></td><td data-cell="G6"></td><td data-cell="H6"></td><td data-cell="I6"></td><td data-cell="J6"></td></tr><tr><td class="rownum">7</td><td data-cell="A7"></td><td data-cell="B7"></td><td data-cell="C7"></td><td data-cell="D7"></td><td data-cell="E7"></td><td data-cell="F7"></td><td data-cell="G7"></td><td data-cell="H7"></td><td data-cell="I7"></td><td data-cell="J7"></td></tr><tr><td class="rownum">8</td><td data-cell="A8"></td><td data-cell="B8"></td><td data-cell="C8"></td><td data-cell="D8"></td><td data-cell="E8"></td><td data-cell="F8"></td><td data-cell="G8"></td><td data-cell="H8"></td><td data-cell="I8"></td><td data-cell="J8"></td></tr><tr><td class="rownum">9</td><td data-cell="A9"></td><td data-cell="B9"></td><td data-cell="C9"></td><td data-cell="D9"></td><td data-cell="E9"></td><td data-cell="F9"></td><td data-cell="G9"></td><td data-cell="H9"></td><td data-cell="I9"></td><td data-cell="J9"></td></tr><tr><td class="rownum">10</td><td data-cell="A10"></td><td data-cell="B10"></td><td data-cell="C10"></td><td data-cell="D10"></td><td data-cell="E10"></td><td data-cell="F10"></td><td data-cell="G10"></td><td data-cell="H10"></td><td data-cell="I10"></td><td data-cell="J10"></td></tr><tr><td class="rownum">11</td><td data-cell="A11"></td><td data-cell="B11"></td><td data-cell="C11"></td><td data-cell="D11"></td><td data-cell="E11"></td><td data-cell="F11"></td><td data-cell="G11"></td><td data-cell="H11"></td><td data-cell="I11"></td><td data-cell="J11"></td></tr><tr><td class="rownum">12</td><td data-cell="A12"></td><td data-cell="B12"></td><td data-cell="C12"></td><td data-cell="D12"></td><td data-cell="E12"></td><td data-cell="F12"></td><td data-cell="G12"></td><td data-cell="H12"></td><td data-cell="I12"></td><td data-cell="J12"></td></tr><tr><td class="rownum">13</td><td data-cell="A13"></td><td data-cell="B13"></td><td data-cell="C13"></td><td data-cell="D13"></td><td data-cell="E13"></td><td data-cell="F13"></td><td data-cell="G13"></td><td data-cell="H13"></td><td data-cell="I13"></td><td data-cell="J13"></td></tr><tr><td class="rownum">14</td><td data-cell="A14"></td><td data-cell="B14"></td><td data-cell="C14"></td><td data-cell="D14"></td><td data-cell="E14"></td><td data-cell="F14"></td><td data-cell="G14"></td><td data-cell="H14"></td><td data-cell="I14"></td><td data-cell="J14"></td></tr><tr><td class="rownum">15</td><td data-cell="A15"></td><td data-cell="B15"></td><td data-cell="C15"></td><td data-cell="D15"></td><td data-cell="E15"></td><td data-cell="F15"></td><td data-cell="G15"></td><td data-cell="H15"></td><td data-cell="I15"></td><td data-cell="J15"></td></tr><tr><td class="rownum">16</td><td data-cell="A16"></td><td data-cell="B16"></td><td data-cell="C16"></td><td data-cell="D16"></td><td data-cell="E16"></td><td data-cell="F16"></td><td data-cell="G16"></td><td data-cell="H16"></td><td data-cell="I16"></td><td data-cell="J16"></td></tr><tr><td class="rownum">17</td><td data-cell="A17"></td><td data-cell="B17"></td><td data-cell="C17"></td><td data-cell="D17"></td><td data-cell="E17"></td><td data-cell="F17"></td><td data-cell="G17"></td><td data-cell="H17"></td><td data-cell="I17"></td><td data-cell="J17"></td></tr><tr><td class="rownum">18</td><td data-cell="A18"></td><td data-cell="B18"></td><td data-cell="C18"></td><td data-cell="D18"></td><td data-cell="E18"></td><td data-cell="F18"></td><td data-cell="G18"></td><td data-cell="H18"></td><td data-cell="I18"></td><td data-cell="J18"></td></tr><tr><td class="rownum">19</td><td data-cell="A19"></td><td data-cell="B19"></td><td data-cell="C19"></td><td data-cell="D19"></td><td data-cell="E19"></td><td data-cell="F19"></td><td data-cell="G19"></td><td data-cell="H19"></td><td data-cell="I19"></td><td data-cell="J19"></td></tr><tr><td class="rownum">20</td><td data-cell="A20"></td><td data-cell="B20"></td><td data-cell="C20"></td><td data-cell="D20"></td><td data-cell="E20"></td><td data-cell="F20"></td><td data-cell="G20"></td><td data-cell="H20"></td><td data-cell="I20"></td><td data-cell="J20"></td></tr><tr><td class="rownum">21</td><td data-cell="A21"></td><td data-cell="B21"></td><td data-cell="C21"></td><td data-cell="D21"></td><td data-cell="E21"></td><td data-cell="F21"></td><td data-cell="G21"></td><td data-cell="H21"></td><td data-cell="I21"></td><td data-cell="J21"></td></tr><tr><td class="rownum">22</td><td data-cell="A22"></td><td data-cell="B22"></td><td data-cell="C22"></td><td data-cell="D22"></td><td data-cell="E22"></td><td data-cell="F22"></td><td data-cell="G22"></td><td data-cell="H22"></td><td data-cell="I22"></td><td data-cell="J22"></td></tr><tr><td class="rownum">23</td><td data-cell="A23"></td><td data-cell="B23"></td><td data-cell="C23"></td><td data-cell="D23"></td><td data-cell="E23"></td><td data-cell="F23"></td><td data-cell="G23"></td><td data-cell="H23"></td><td data-cell="I23"></td><td data-cell="J23"></td></tr><tr><td class="rownum">24</td><td data-cell="A24"></td><td data-cell="B24"></td><td data-cell="C24"></td><td data-cell="D24"></td><td data-cell="E24"></td><td data-cell="F24"></td><td data-cell="G24"></td><td data-cell="H24"></td><td data-cell="I24"></td><td data-cell="J24"></td></tr><tr><td class="rownum">25</td><td data-cell="A25"></td><td data-cell="B25"></td><td data-cell="C25"></td><td data-cell="D25"></td><td data-cell="E25"></td><td data-cell="F25"></td><td data-cell="G25"></td><td data-cell="H25"></td><td data-cell="I25"></td><td data-cell="J25"></td></tr><tr><td class="rownum">26</td><td data-cell="A26"></td><td data-cell="B26"></td><td data-cell="C26"></td><td data-cell="D26"></td><td data-cell="E26"></td><td data-cell="F26"></td><td data-cell="G26"></td><td data-cell="H26"></td><td data-cell="I26"></td><td data-cell="J26"></td></tr><tr><td class="rownum">27</td><td data-cell="A27"></td><td data-cell="B27"></td><td data-cell="C27"></td><td data-cell="D27"></td><td data-cell="E27"></td><td data-cell="F27"></td><td data-cell="G27"></td><td data-cell="H27"></td><td data-cell="I27"></td><td data-cell="J27"></td></tr><tr><td class="rownum">28</td><td data-cell="A28"></td><td data-cell="B28"></td><td data-cell="C28"></td><td data-cell="D28"></td><td data-cell="E28"></td><td data-cell="F28"></td><td data-cell="G28"></td><td data-cell="H28"></td><td data-cell="I28"></td><td data-cell="J28"></td></tr><tr><td class="rownum">29</td><td data-cell="A29"></td><td data-cell="B29"></td><td data-cell="C29"></td><td data-cell="D29"></td><td data-cell="E29"></td><td data-cell="F29"></td><td data-cell="G29"></td><td data-cell="H29"></td><td data-cell="I29"></td><td data-cell="J29"></td></tr><tr><td class="rownum">30</td><td data-cell="A30"></td><td data-cell="B30"></td><td data-cell="C30"></td><td data-cell="D30"></td><td data-cell="E30"></td><td data-cell="F30"></td><td data-cell="G30"></td><td data-cell="H30"></td><td data-cell="I30"></td><td data-cell="J30"></td></tr><tr><td class="rownum">31</td><td data-cell="A31"></td><td data-cell="B31"></td><td data-cell="C31"></td><td data-cell="D31"></td><td data-cell="E31"></td><td data-cell="F31"></td><td data-cell="G31"></td><td data-cell="H31"></td><td data-cell="I31"></td><td data-cell="J31"></td></tr><tr><td class="rownum">32</td><td data-cell="A32"></td><td data-cell="B32"></td><td data-cell="C32"></td><td data-cell="D32"></td><td data-cell="E32"></td><td data-cell="F32"></td><td data-cell="G32"></td><td data-cell="H32"></td><td data-cell="I32"></td><td data-cell="J32"></td></tr><tr><td class="rownum">33</td><td data-cell="A33"></td><td data-cell="B33"></td><td data-cell="C33"></td><td data-cell="D33"></td><td data-cell="E33"></td><td data-cell="F33"></td><td data-cell="G33"></td><td data-cell="H33"></td><td data-cell="I33"></td><td data-cell="J33"></td></tr><tr><td class="rownum">34</td><td data-cell="A34"></td><td data-cell="B34"></td><td data-cell="C34"></td><td data-cell="D34"></td><td data-cell="E34"></td><td data-cell="F34"></td><td data-cell="G34"></td><td data-cell="H34"></td><td data-cell="I34"></td><td data-cell="J34"></td></tr><tr><td class="rownum">35</td><td data-cell="A35"></td><td data-cell="B35"></td><td data-cell="C35"></td><td data-cell="D35"></td><td data-cell="E35"></td><td data-cell="F35"></td><td data-cell="G35"></td><td data-cell="H35"></td><td data-cell="I35"></td><td data-cell="J35"></td></tr></tbody></table></main>
-<nav class="sheettabs"><span class="nav">◀ ▶</span><button data-room="Lobby" class="active">Lobby</button><button data-room="Random">Random</button><button data-room="Ideas">Ideas</button><button data-room="Help Desk">Help Desk</button><span class="nav">＋</span><span id="status">Ready</span></nav>
-<footer class="statusbar"><span>Ready</span><span id="stats">Count: 0</span><span class="right"><span>Accessibility: Good to go</span><span>▦ ▤ ▥</span><span>100% ───●─── +</span></span></footer>
-<dialog id="joinDialog"><form method="dialog"><h2>Open workbook</h2><label>Display name<input id="nameInput" maxlength="24" placeholder="nat"></label><label>Room code<input id="codeInput" maxlength="64" placeholder="friends-only-code"></label><p class="hint">Share the link with <code>#code=your-secret-code</code> so friends only type their name.</p><button id="confirmJoin">Join</button></form></dialog>
-<script src="app.js?v=21"></script></body></html>
+function renderEmptyGrid() {
+  $('rows').innerHTML = Array.from({length: 34}, (_,k)=>`<tr><td class="rownum">${k+2}</td>${['A','B','C','D','E','F','G','H','I','J'].map(c=>`<td data-cell="${c}${k+2}"></td>`).join('')}</tr>`).join('');
+}
+renderEmptyGrid();
+
+async function loadMessages() {
+ try {
+  let clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
+  const { data: clearRow } = await client.from('room_clears').select('cleared_before').eq('room_code', roomCode).eq('room', room).maybeSingle();
+  if (clearRow?.cleared_before && (!clearedBefore || clearRow.cleared_before > clearedBefore)) clearedBefore = clearRow.cleared_before;
+  let query = client.from('messages').select('*').eq('room_code', roomCode).eq('room', room);
+  if (clearedBefore) query = query.gt('created_at', clearedBefore);
+  let { data, error } = await query.order('created_at', { ascending: true }).limit(200);
+  if (error) { $('status').textContent = 'Supabase error: ' + error.message; return; }
+  lastMessages = data;
+  if (authorFilter) data = data.filter(m => m.author.toLowerCase().includes(authorFilter));
+  if (dedupeMode) { const seen = new Set(); data = data.filter(m => { const k = m.author + '|' + m.body; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  if (sortMode === 'asc') data = [...data].sort((a,b) => a.body.localeCompare(b.body));
+  if (sortMode === 'desc') data = [...data].sort((a,b) => b.body.localeCompare(a.body));
+  const ids = data.map(m => m.id);
+  let counts = {}, mine = new Set();
+  if (ids.length) {
+    const { data: reacts } = await client.from('reactions').select('*').in('message_id', ids).eq('emoji', '👍');
+    (reacts || []).forEach(r => { counts[r.message_id] = (counts[r.message_id] || 0) + 1; if (r.name === me) mine.add(r.message_id); });
+  }
+  $('rows').innerHTML = data.map((m, i) => `
+    <tr><td class="rownum">${i + 2}</td><td data-cell="A${i+2}">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+    <td data-cell="B${i+2}"><b>${esc(m.author)}</b></td><td data-cell="C${i+2}" class="${m.kind === 'system' ? 'system' : '' }">${esc(m.body)}</td>
+    <td data-cell="D${i+2}"><button class="reaction ${mine.has(m.id) ? 'mine' : ''}" data-id="${m.id}">👍 ${counts[m.id] || 0}</button></td><td data-cell="E${i+2}"></td><td data-cell="F${i+2}"></td><td data-cell="G${i+2}"></td><td data-cell="H${i+2}"></td><td data-cell="I${i+2}"></td><td data-cell="J${i+2}"></td></tr>`).join('');
+  $('stats').textContent = `Count: ${data.length} · Sum likes: ${Object.values(counts).reduce((a,b)=>a+b,0)}`;
+  document.querySelectorAll('.reaction').forEach(btn => btn.onclick = async () => {
+    const id = Number(btn.dataset.id);
+    if (mine.has(id)) {
+      await client.from('reactions').delete().eq('message_id', id).eq('name', me).eq('emoji', '👍');
+    } else {
+      await client.from('reactions').insert({ message_id: id, room_code: roomCode, name: me, emoji: '👍' });
+    }
+    loadMessages();
+  });
+  const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td>${['A','B','C','D','E','F','G','H','I','J'].map(c=>`<td data-cell="${c}${data.length+k+2}"></td>`).join('')}</tr>`).join('');
+  $('rows').insertAdjacentHTML('beforeend', emptyRows);
+  await applyFormats(); document.querySelector('.sheetwrap').scrollTop = 0;
+ } catch (err) { console.error(err); $('status').textContent = 'Load issue: ' + err.message; if (!$('rows').children.length) renderEmptyGrid(); }
+}
+
+async function heartbeat() {
+  if (!me || !roomCode) return;
+  await client.from('presence').upsert({ room_code: roomCode, room, name: me, last_seen: new Date().toISOString() },
+    { onConflict: 'room_code,room,name' });
+  const since = new Date(Date.now() - 20000).toISOString();
+  const { data } = await client.from('presence').select('name').eq('room_code', roomCode).eq('room', room).gte('last_seen', since);
+  const names=(data||[]).map(p=>p.name); const el=$('presenceText'); if(el) el.textContent = names.length ? `${names.length} online` : 'Online'; window.currentPresence = data || [];
+}
+
+function subscribe() {
+  if (channel) client.removeChannel(channel);
+  channel = client.channel('room-' + roomCode + '-' + room)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, loadMessages)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, heartbeat)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, loadMessages)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cell_formats' }, applyFormats)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_clears' }, loadMessages)
+    .subscribe();
+}
+
+async function join(manual = true) {
+  me = $('nameInput').value.trim(); roomCode = $('codeInput').value.trim();
+  if (!me || !roomCode) return;
+  localStorage.setItem('chatroom-name', me); localStorage.setItem('chatroom-code', roomCode);
+  history.replaceState(null, '', '#code=' + encodeURIComponent(roomCode));
+  $('status').textContent = `Joined ${room} as ${me}`;
+  if (manual) await client.from('messages').insert({ room_code: roomCode, room, author: 'System', body: `${me} joined the sheet`, kind: 'system' });
+  subscribe(); await loadMessages(); await heartbeat();
+}
+
+async function send() {
+  const body = $('composer').value.trim();
+  if (!body) return;
+  if (!me || !roomCode) { openJoin(); return; }
+  $('composer').value = '';
+  $('status').textContent = 'Sending…';
+  const { data, error } = await client.from('messages')
+    .insert({ room_code: roomCode, room, author: me, body, kind: 'message' })
+    .select().single();
+  if (error) {
+    $('status').textContent = 'Send failed: ' + error.message;
+    $('composer').value = body;
+    return;
+  }
+  // If Clear View timestamp is ahead of this message, nudge local clear back so sender sees it.
+  const key = `cleared:${roomCode}:${room}:${me}`;
+  const localClear = localStorage.getItem(key);
+  if (localClear && data?.created_at && localClear >= data.created_at) {
+    localStorage.setItem(key, new Date(new Date(data.created_at).getTime() - 1000).toISOString());
+  }
+  $('status').textContent = 'Sent';
+  await loadMessages();
+}
+
+function openJoin() { $('nameInput').value = me; $('codeInput').value = roomCode; $('joinDialog').showModal(); }
+$('joinBtn').onclick = openJoin;
+$('confirmJoin').onclick = e => { e.preventDefault(); $('joinDialog').close(); join(); };
+$('sendBtn').onclick = send;
+$('composer').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+$('clearBtn').onclick = () => $('composer').value = '';
+document.querySelectorAll('.sheettabs button[data-room]').forEach(btn => btn.onclick = async () => {
+  document.querySelectorAll('.sheettabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); room = btn.dataset.room;
+  $('status').textContent = me ? `Joined ${room} as ${me}` : 'Not joined';
+  if (me && roomCode) { subscribe(); await loadMessages(); await heartbeat(); }
+});
+setInterval(heartbeat, 8000);
+if (me && roomCode) { $('nameInput').value = me; $('codeInput').value = roomCode; join(false); } else openJoin();
+
+$('sumBtn').onclick = () => { $('composer').value = '=SUM(D2:D100)'; $('composer').focus(); };
+$('sortBtn').onclick = loadMessages;
+
+$('clearViewBtn').onclick = async () => {
+  if (!me || !roomCode) { openJoin(); return; }
+  if (!confirm(`Clear ${room} view for everyone? Messages stay saved in Supabase, but old rows will be hidden for the whole room.`)) return;
+  const now = new Date().toISOString();
+  localStorage.setItem(`cleared:${roomCode}:${room}:${me}`, now);
+  const { error } = await client.from('room_clears').upsert(
+    { room_code: roomCode, room, cleared_before: now, cleared_by: me },
+    { onConflict: 'room_code,room' }
+  );
+  if (error) { $('status').textContent = 'Clear View failed: ' + error.message; return; }
+  $('status').textContent = `${room} view cleared for everyone by ${me}`;
+  loadMessages();
+};
+
+$('undoBtn').onclick = undoFormat;
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoFormat(); }
+});
+
+
+async function applyFormats() {
+  if (!roomCode) return;
+  const { data } = await client.from('cell_formats').select('*').eq('room_code', roomCode).eq('room', room);
+  formatCache = {};
+  (data || []).forEach(f => formatCache[f.cell_key] = f);
+  document.querySelectorAll('td[data-cell]').forEach(td => {
+    const f = formatCache[td.dataset.cell];
+    td.removeAttribute('colspan'); td.style.display = '';
+    td.style.background = f?.fill || '';
+    td.style.color = f?.font_color || '';
+    td.style.fontWeight = f?.bold ? '700' : '';
+    td.style.fontStyle = f?.italic ? 'italic' : '';
+    td.style.textDecoration = f?.underline ? 'underline' : '';
+    td.style.textAlign = f?.colspan > 1 ? 'center' : '';
+    if (f?.colspan > 1) {
+      td.colSpan = f.colspan;
+      let next = td.nextElementSibling;
+      for (let i = 1; i < f.colspan && next; i++) { const hide = next; next = next.nextElementSibling; hide.style.display = 'none'; }
+    }
+  });
+}
+function applyOneFormat(cellKey, f) {
+  const td = document.querySelector(`td[data-cell="${cellKey}"]`);
+  if (!td) return;
+  td.style.background = f?.fill || '';
+  td.style.color = f?.font_color || '';
+  td.style.fontWeight = f?.bold ? '700' : '';
+  td.style.fontStyle = f?.italic ? 'italic' : '';
+  td.style.textDecoration = f?.underline ? 'underline' : '';
+}
+async function saveFormat(patch, recordUndo = true) {
+  if (sheetProtected) { $('status').textContent = 'Sheet is protected'; return; }
+  if (!me || !roomCode || !selectedCell) { openJoin(); return; }
+  const existing = formatCache[selectedCell] ? { ...formatCache[selectedCell] } : null;
+  if (recordUndo) undoStack.push({ cell: selectedCell, previous: existing });
+  const row = { room_code: roomCode, room, cell_key: selectedCell, fill: existing?.fill || null,
+    font_color: existing?.font_color || null, bold: !!existing?.bold, italic: !!existing?.italic,
+    underline: !!existing?.underline, colspan: existing?.colspan || 1, updated_by: me, ...patch };
+  formatCache[selectedCell] = row;
+  applyOneFormat(selectedCell, row);
+  if (patch.colspan) await applyFormats();
+  const { error } = await client.from('cell_formats').upsert(row, { onConflict: 'room_code,room,cell_key' });
+  $('status').textContent = error ? 'Format failed: ' + error.message : `Formatted ${selectedCell}`;
+}
+async function undoFormat() {
+  const last = undoStack.pop();
+  if (!last) { $('status').textContent = 'Nothing to undo'; return; }
+  selectedCell = last.cell; $('nameBox').value = selectedCell;
+  if (!last.previous) {
+    delete formatCache[selectedCell]; applyOneFormat(selectedCell, null);
+    await client.from('cell_formats').delete().eq('room_code', roomCode).eq('room', room).eq('cell_key', selectedCell);
+  } else {
+    formatCache[selectedCell] = last.previous; applyOneFormat(selectedCell, last.previous);
+    await client.from('cell_formats').upsert(last.previous, { onConflict: 'room_code,room,cell_key' });
+  }
+  await applyFormats();
+  $('status').textContent = `Undid formatting on ${selectedCell}`;
+}
+document.querySelector('.sheetwrap').addEventListener('click', e => {
+  const td = e.target.closest('td[data-cell]');
+  if (!td) return;
+  if (e.shiftKey) { mergeEndCell = td.dataset.cell; $('status').textContent = `Merge range ${selectedCell}:${mergeEndCell}`; return; }
+  selectedCell = td.dataset.cell; mergeEndCell = null;
+  document.querySelectorAll('td.cell-selected').forEach(x => x.classList.remove('cell-selected'));
+  td.classList.add('cell-selected');
+  $('nameBox').value = selectedCell;
+  $('status').textContent = `Selected ${selectedCell}`;
+});
+$('fillColour').addEventListener('change', e => saveFormat({ fill: e.target.value }));
+$('fontColour').addEventListener('change', e => saveFormat({ font_color: e.target.value }));
+$('boldBtn').onclick = () => saveFormat({ bold: !(formatCache[selectedCell]?.bold) });
+$('italicBtn').onclick = () => saveFormat({ italic: !(formatCache[selectedCell]?.italic) });
+$('underlineBtn').onclick = () => saveFormat({ underline: !(formatCache[selectedCell]?.underline) });
+$('mergeBtn').onclick = () => {
+  const col = c => c.replace(/[0-9]/g, '').charCodeAt(0);
+  const existing = formatCache[selectedCell]?.colspan || 1;
+  let span = existing > 1 ? 1 : (mergeEndCell ? Math.max(1, Math.abs(col(mergeEndCell) - col(selectedCell)) + 1) : 2);
+  saveFormat({ colspan: span });
+};
+
+const swatches = ['#fff2cc','#f8cbad','#c6efce','#ddebf7','#e4dfec','#f2f2f2','#217346','#c00000','#262626', null];
+function showPalette(kind, anchor) {
+  const pal = $('palette');
+  pal.innerHTML = `<div style="font-weight:700;margin-bottom:8px">${kind === 'fill' ? 'Fill colour' : 'Font colour'}</div>` +
+    swatches.map(c => c
+      ? `<button data-colour="${c}" title="${c}" style="width:28px;height:28px;margin:2px;border:1px solid #bbb;background:${c};cursor:pointer"></button>`
+      : `<button data-colour="" style="height:28px;margin:2px;border:1px solid #bbb;background:#fff;cursor:pointer">No fill</button>`).join('') +
+    `<div style="margin-top:8px"><button id="customColour" style="cursor:pointer">Custom colour…</button></div>`;
+  const r = anchor.getBoundingClientRect();
+  pal.style.left = r.left + 'px'; pal.style.top = (r.bottom + 4) + 'px'; pal.hidden = false;
+  pal.querySelectorAll('[data-colour]').forEach(btn => btn.onclick = () => {
+    pal.hidden = true;
+    saveFormat(kind === 'fill' ? { fill: btn.dataset.colour || null } : { font_color: btn.dataset.colour || null });
+  });
+  $('customColour').onclick = () => { pal.hidden = true; $(kind === 'fill' ? 'fillColour' : 'fontColour').click(); };
+}
+$('fillColourBtn').onclick = e => showPalette('fill', e.currentTarget);
+$('fontColourBtn').onclick = e => showPalette('font', e.currentTarget);
+document.addEventListener('click', e => {
+  if (!$('palette').hidden && !e.target.closest('#palette') && !e.target.closest('#fillColourBtn,#fontColourBtn')) $('palette').hidden = true;
+});
+
+// Ribbon tabs
+document.querySelectorAll('.tabsbar span[data-tab]').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tabsbar span').forEach(x => x.classList.remove('active'));
+  tab.classList.add('active');
+  const name = tab.dataset.tab;
+  document.querySelectorAll('.ribbon').forEach(panel => {
+    if (panel.classList.contains('ribbon-panel')) panel.hidden = panel.dataset.panel !== name;
+    else panel.hidden = name !== 'Home';
+  });
+  $('status').textContent = name + ' tab';
+});
+const setZoom = d => { zoomLevel = Math.min(20, Math.max(10, zoomLevel + d)); document.querySelector('table').style.fontSize = zoomLevel + 'px'; $('status').textContent = 'Zoom ' + Math.round(zoomLevel/13*100) + '%'; };
+const toggleGrid = () => document.querySelector('.sheetwrap').classList.toggle('no-gridlines');
+$('exportBtn').onclick = () => {
+  const csv = 'Time,Who,Message\n' + lastMessages.map(m => [m.created_at, m.author, '"' + m.body.replaceAll('"','""') + '"'].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = room + '.csv'; a.click();
+};
+$('shareBtn').onclick = async () => { await navigator.clipboard.writeText(location.href); $('status').textContent = 'Room link copied'; };
+$('printBtn').onclick = () => window.print();
+document.querySelectorAll('.insert-emoji').forEach(b => b.onclick = () => { $('composer').value += b.dataset.e; $('composer').focus(); });
+$('insertLinkBtn').onclick = () => { const u = prompt('Paste link'); if (u) $('composer').value += ' ' + u; $('composer').focus(); };
+$('insertChartBtn').onclick = () => { $('composer').value = '📊 Likes chart: ' + $('stats').textContent; $('composer').focus(); };
+document.querySelectorAll('.draw-tool').forEach(b => b.onclick = () => saveFormat({ fill: b.dataset.c }));
+$('eraserBtn').onclick = () => saveFormat({ fill: null, font_color: null, bold: false, italic: false, underline: false });
+$('gridlinesBtn').onclick = toggleGrid; $('viewGridBtn').onclick = toggleGrid;
+$('freezeBtn').onclick = () => $('status').textContent = 'Top rows frozen';
+$('viewFreezeBtn').onclick = () => $('status').textContent = 'Top row frozen';
+$('zoomInBtn').onclick = () => setZoom(1); $('viewZoomInBtn').onclick = () => setZoom(1);
+$('zoomOutBtn').onclick = () => setZoom(-1); $('viewZoomOutBtn').onclick = () => setZoom(-1);
+document.querySelectorAll('.formula-btn').forEach(b => b.onclick = () => { $('composer').value = b.dataset.f; $('composer').focus(); });
+$('calcBtn').onclick = () => { $('status').textContent = $('stats').textContent; alert($('stats').textContent); };
+$('sortAscBtn').onclick = () => { sortMode = 'asc'; loadMessages(); };
+$('sortDescBtn').onclick = () => { sortMode = 'desc'; loadMessages(); };
+$('filterBtn').onclick = () => { authorFilter = (prompt('Filter by author name') || '').toLowerCase(); loadMessages(); };
+$('clearFilterBtn').onclick = () => { authorFilter = ''; sortMode = null; dedupeMode = false; loadMessages(); };
+$('dedupeBtn').onclick = () => { dedupeMode = !dedupeMode; $('status').textContent = dedupeMode ? 'Duplicates hidden' : 'Duplicates shown'; loadMessages(); };
+$('spellBtn').onclick = () => { const on = $('composer').spellcheck = !$('composer').spellcheck; $('status').textContent = 'Spelling ' + (on ? 'on' : 'off'); };
+$('protectBtn').onclick = () => { sheetProtected = !sheetProtected; $('status').textContent = sheetProtected ? 'Sheet protected' : 'Sheet unprotected'; };
+$('commentBtn').onclick = () => { $('composer').value = '💬 Comment on ' + selectedCell + ': '; $('composer').focus(); };
+$('helpBtn').onclick = () => alert('GitHub Pages = front end. Supabase = database + realtime. Sheet tabs = rooms. Formula bar = message box.');
+$('shortcutsBtn').onclick = () => alert('Enter = send\nCtrl/Cmd+Z = undo formatting\nShift+click = select merge range\nClick cell = select');
+
+function moveSelection(dCol, dRow) {
+  const match = selectedCell.match(/^([A-J])(\d+)$/);
+  if (!match) return;
+  const col = Math.min(9, Math.max(0, match[1].charCodeAt(0) - 65 + dCol));
+  const row = Math.min(34, Math.max(1, Number(match[2]) + dRow));
+  selectedCell = String.fromCharCode(65 + col) + row;
+  document.querySelectorAll('td.cell-selected').forEach(x => x.classList.remove('cell-selected'));
+  const td = document.querySelector(`td[data-cell="${selectedCell}"]`);
+  if (td) { td.classList.add('cell-selected'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  $('nameBox').value = selectedCell;
+  $('status').textContent = `Selected ${selectedCell}`;
+}
+document.addEventListener('keydown', e => {
+  const typing = ['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
+  if (typing && e.key !== 'Escape') return;
+  const moves = { ArrowDown:[0,1], ArrowUp:[0,-1], ArrowRight:[1,0], ArrowLeft:[-1,0], Enter:[0,1], Tab:[e.shiftKey?-1:1,0] };
+  if (moves[e.key]) { e.preventDefault(); moveSelection(...moves[e.key]); }
+  if (e.key === 'Escape') document.activeElement?.blur();
+});
+
+$('presenceBtn').onclick = async e => {
+  const panel = $('presencePanel');
+  if (!panel.hidden) { panel.hidden = true; return; }
+  const since = new Date(Date.now() - 30000).toISOString();
+  const { data } = await client.from('presence').select('name,room,last_seen')
+    .eq('room_code', roomCode).gte('last_seen', since).order('room').order('name');
+  const rows = (data || []).map(p => `<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #eee"><span>🟢 <b>${esc(p.name)}</b>${p.name === me ? ' (you)' : ''}</span><span style="color:#217346">${esc(p.room)}</span></div>`).join('');
+  panel.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Who's in the chat room</div>` +
+    (rows || '<div style="color:#666">No one online right now</div>') +
+    `<div style="color:#777;font-size:12px;margin-top:8px">Current sheet: ${esc(room)}</div>`;
+  const r = e.currentTarget.getBoundingClientRect();
+  panel.style.left = Math.max(8, r.right - 260) + 'px';
+  panel.style.top = (r.bottom + 4) + 'px';
+  panel.hidden = false;
+};
+document.addEventListener('click', e => {
+  if (!$('presencePanel').hidden && !e.target.closest('#presencePanel') && !e.target.closest('#presenceBtn')) $('presencePanel').hidden = true;
+});
