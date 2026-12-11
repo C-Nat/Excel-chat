@@ -11,8 +11,13 @@ async function loadMessages() {
   const clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
   let query = client.from('messages').select('*').eq('room_code', roomCode).eq('room', room);
   if (clearedBefore) query = query.gt('created_at', clearedBefore);
-  const { data, error } = await query.order('created_at', { ascending: true }).limit(200);
+  let { data, error } = await query.order('created_at', { ascending: true }).limit(200);
   if (error) { $('status').textContent = 'Supabase error: ' + error.message; return; }
+  lastMessages = data;
+  if (authorFilter) data = data.filter(m => m.author.toLowerCase().includes(authorFilter));
+  if (dedupeMode) { const seen = new Set(); data = data.filter(m => { const k = m.author + '|' + m.body; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  if (sortMode === 'asc') data = [...data].sort((a,b) => a.body.localeCompare(b.body));
+  if (sortMode === 'desc') data = [...data].sort((a,b) => b.body.localeCompare(a.body));
   const ids = data.map(m => m.id);
   let counts = {}, mine = new Set();
   if (ids.length) {
@@ -104,6 +109,8 @@ $('clearViewBtn').onclick = () => {
 let selectedCell = 'C2';
 let mergeEndCell = null;
 let formatCache = {};
+let undoStack = [];
+let sortMode = null, authorFilter = '', dedupeMode = false, sheetProtected = false, zoomLevel = 13, lastMessages = [];
 
 async function applyFormats() {
   if (!roomCode) return;
@@ -128,15 +135,48 @@ async function applyFormats() {
   });
 }
 
-async function saveFormat(patch) {
+function applyOneFormat(cellKey, f) {
+  const td = document.querySelector(`td[data-cell="${cellKey}"]`);
+  if (!td) return;
+  td.style.background = f?.fill || '';
+  td.style.color = f?.font_color || '';
+  td.style.fontWeight = f?.bold ? '700' : '';
+  td.style.fontStyle = f?.italic ? 'italic' : '';
+  td.style.textDecoration = f?.underline ? 'underline' : '';
+}
+
+async function saveFormat(patch, recordUndo = true) {
+  if (sheetProtected) { $('status').textContent = 'Sheet is protected'; return; }
   if (!me || !roomCode || !selectedCell) { openJoin(); return; }
-  const existing = formatCache[selectedCell] || {};
-  const row = { room_code: roomCode, room, cell_key: selectedCell, fill: existing.fill || null,
-    font_color: existing.font_color || null, bold: !!existing.bold, italic: !!existing.italic,
-    underline: !!existing.underline, colspan: existing.colspan || 1, updated_by: me, ...patch };
+  const existing = formatCache[selectedCell] ? { ...formatCache[selectedCell] } : null;
+  if (recordUndo) undoStack.push({ cell: selectedCell, previous: existing });
+  const row = { room_code: roomCode, room, cell_key: selectedCell, fill: existing?.fill || null,
+    font_color: existing?.font_color || null, bold: !!existing?.bold, italic: !!existing?.italic,
+    underline: !!existing?.underline, colspan: existing?.colspan || 1, updated_by: me, ...patch };
+  formatCache[selectedCell] = row;
+  applyOneFormat(selectedCell, row); // instant, no waiting for Supabase
+  if (patch.colspan) await applyFormats();
   const { error } = await client.from('cell_formats').upsert(row, { onConflict: 'room_code,room,cell_key' });
   if (error) $('status').textContent = 'Format failed: ' + error.message;
+  else $('status').textContent = `Formatted ${selectedCell}`;
+}
+
+async function undoFormat() {
+  const last = undoStack.pop();
+  if (!last) { $('status').textContent = 'Nothing to undo'; return; }
+  selectedCell = last.cell;
+  $('nameBox').value = selectedCell;
+  if (!last.previous) {
+    delete formatCache[selectedCell];
+    applyOneFormat(selectedCell, null);
+    await client.from('cell_formats').delete().eq('room_code', roomCode).eq('room', room).eq('cell_key', selectedCell);
+  } else {
+    formatCache[selectedCell] = last.previous;
+    applyOneFormat(selectedCell, last.previous);
+    await client.from('cell_formats').upsert(last.previous, { onConflict: 'room_code,room,cell_key' });
+  }
   await applyFormats();
+  $('status').textContent = `Undid formatting on ${selectedCell}`;
 }
 
 document.querySelector('.sheetwrap').addEventListener('click', e => {
@@ -168,3 +208,72 @@ $('mergeBtn').onclick = () => {
   else span = 2;
   saveFormat({ colspan: span });
 };
+
+$('undoBtn').onclick = undoFormat;
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoFormat(); }
+});
+
+const swatches = ['#fff2cc','#f8cbad','#c6efce','#ddebf7','#e4dfec','#f2f2f2','#217346','#c00000','#262626', null];
+function showPalette(kind, anchor) {
+  const pal = $('palette');
+  pal.innerHTML = `<div style="font-weight:700;margin-bottom:8px">${kind === 'fill' ? 'Fill colour' : 'Font colour'}</div>` +
+    swatches.map(c => c
+      ? `<button data-colour="${c}" title="${c}" style="width:28px;height:28px;margin:2px;border:1px solid #bbb;background:${c};cursor:pointer"></button>`
+      : `<button data-colour="" style="height:28px;margin:2px;border:1px solid #bbb;background:#fff;cursor:pointer">No fill</button>`).join('') +
+    `<div style="margin-top:8px"><button id="customColour" style="cursor:pointer">Custom colour…</button></div>`;
+  const r = anchor.getBoundingClientRect();
+  pal.style.left = r.left + 'px'; pal.style.top = (r.bottom + 4) + 'px'; pal.hidden = false;
+  pal.querySelectorAll('[data-colour]').forEach(btn => btn.onclick = () => {
+    pal.hidden = true;
+    saveFormat(kind === 'fill' ? { fill: btn.dataset.colour || null } : { font_color: btn.dataset.colour || null });
+  });
+  $('customColour').onclick = () => { pal.hidden = true; $(kind === 'fill' ? 'fillColour' : 'fontColour').click(); };
+}
+$('fillColourBtn').onclick = e => showPalette('fill', e.currentTarget);
+$('fontColourBtn').onclick = e => showPalette('font', e.currentTarget);
+document.addEventListener('click', e => {
+  if (!$('palette').hidden && !e.target.closest('#palette') && !e.target.closest('#fillColourBtn,#fontColourBtn')) $('palette').hidden = true;
+});
+
+// Ribbon tabs
+document.querySelectorAll('.tabsbar span[data-tab]').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tabsbar span').forEach(x => x.classList.remove('active'));
+  tab.classList.add('active');
+  const name = tab.dataset.tab;
+  document.querySelectorAll('.ribbon').forEach(panel => {
+    if (panel.classList.contains('ribbon-panel')) panel.hidden = panel.dataset.panel !== name;
+    else panel.hidden = name !== 'Home';
+  });
+  $('status').textContent = name + ' tab';
+});
+const setZoom = d => { zoomLevel = Math.min(20, Math.max(10, zoomLevel + d)); document.querySelector('table').style.fontSize = zoomLevel + 'px'; $('status').textContent = 'Zoom ' + Math.round(zoomLevel/13*100) + '%'; };
+const toggleGrid = () => document.querySelector('.sheetwrap').classList.toggle('no-gridlines');
+$('exportBtn').onclick = () => {
+  const csv = 'Time,Who,Message\n' + lastMessages.map(m => [m.created_at, m.author, '"' + m.body.replaceAll('"','""') + '"'].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = room + '.csv'; a.click();
+};
+$('shareBtn').onclick = async () => { await navigator.clipboard.writeText(location.href); $('status').textContent = 'Room link copied'; };
+$('printBtn').onclick = () => window.print();
+document.querySelectorAll('.insert-emoji').forEach(b => b.onclick = () => { $('composer').value += b.dataset.e; $('composer').focus(); });
+$('insertLinkBtn').onclick = () => { const u = prompt('Paste link'); if (u) $('composer').value += ' ' + u; $('composer').focus(); };
+$('insertChartBtn').onclick = () => { $('composer').value = '📊 Likes chart: ' + $('stats').textContent; $('composer').focus(); };
+document.querySelectorAll('.draw-tool').forEach(b => b.onclick = () => saveFormat({ fill: b.dataset.c }));
+$('eraserBtn').onclick = () => saveFormat({ fill: null, font_color: null, bold: false, italic: false, underline: false });
+$('gridlinesBtn').onclick = toggleGrid; $('viewGridBtn').onclick = toggleGrid;
+$('freezeBtn').onclick = () => $('status').textContent = 'Top rows frozen';
+$('viewFreezeBtn').onclick = () => $('status').textContent = 'Top row frozen';
+$('zoomInBtn').onclick = () => setZoom(1); $('viewZoomInBtn').onclick = () => setZoom(1);
+$('zoomOutBtn').onclick = () => setZoom(-1); $('viewZoomOutBtn').onclick = () => setZoom(-1);
+document.querySelectorAll('.formula-btn').forEach(b => b.onclick = () => { $('composer').value = b.dataset.f; $('composer').focus(); });
+$('calcBtn').onclick = () => { $('status').textContent = $('stats').textContent; alert($('stats').textContent); };
+$('sortAscBtn').onclick = () => { sortMode = 'asc'; loadMessages(); };
+$('sortDescBtn').onclick = () => { sortMode = 'desc'; loadMessages(); };
+$('filterBtn').onclick = () => { authorFilter = (prompt('Filter by author name') || '').toLowerCase(); loadMessages(); };
+$('clearFilterBtn').onclick = () => { authorFilter = ''; sortMode = null; dedupeMode = false; loadMessages(); };
+$('dedupeBtn').onclick = () => { dedupeMode = !dedupeMode; $('status').textContent = dedupeMode ? 'Duplicates hidden' : 'Duplicates shown'; loadMessages(); };
+$('spellBtn').onclick = () => { const on = $('composer').spellcheck = !$('composer').spellcheck; $('status').textContent = 'Spelling ' + (on ? 'on' : 'off'); };
+$('protectBtn').onclick = () => { sheetProtected = !sheetProtected; $('status').textContent = sheetProtected ? 'Sheet protected' : 'Sheet unprotected'; };
+$('commentBtn').onclick = () => { $('composer').value = '💬 Comment on ' + selectedCell + ': '; $('composer').focus(); };
+$('helpBtn').onclick = () => alert('GitHub Pages = front end. Supabase = database + realtime. Sheet tabs = rooms. Formula bar = message box.');
+$('shortcutsBtn').onclick = () => alert('Enter = send\nCtrl/Cmd+Z = undo formatting\nShift+click = select merge range\nClick cell = select');
