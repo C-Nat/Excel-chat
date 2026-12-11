@@ -19,6 +19,7 @@ renderEmptyGrid();
 
 async function loadMessages() {
  if (room === 'Wordle') { renderWordle(); return; }
+ $('composer').placeholder = 'Type a message…';
  try {
   let clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
   const { data: clearRow } = await client.from('room_clears').select('cleared_before').eq('room_code', roomCode).eq('room', room).maybeSingle();
