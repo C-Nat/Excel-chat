@@ -7,7 +7,13 @@ let channel = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+function renderEmptyGrid() {
+  $('rows').innerHTML = Array.from({length: 34}, (_,k)=>`<tr><td class="rownum">${k+2}</td>${['A','B','C','D','E','F','G','H','I','J'].map(c=>`<td data-cell="${c}${k+2}"></td>`).join('')}</tr>`).join('');
+}
+renderEmptyGrid();
+
 async function loadMessages() {
+ try {
   let clearedBefore = localStorage.getItem(`cleared:${roomCode}:${room}:${me}`);
   const { data: clearRow } = await client.from('room_clears').select('cleared_before').eq('room_code', roomCode).eq('room', room).maybeSingle();
   if (clearRow?.cleared_before && (!clearedBefore || clearRow.cleared_before > clearedBefore)) clearedBefore = clearRow.cleared_before;
@@ -43,6 +49,7 @@ async function loadMessages() {
   const emptyRows = Array.from({length: Math.max(0, 34-data.length)}, (_,k)=>`<tr><td class="rownum">${data.length+k+2}</td>${['A','B','C','D','E','F','G','H','I','J'].map(c=>`<td data-cell="${c}${data.length+k+2}"></td>`).join('')}</tr>`).join('');
   $('rows').insertAdjacentHTML('beforeend', emptyRows);
   await applyFormats(); document.querySelector('.sheetwrap').scrollTop = 0;
+ } catch (err) { console.error(err); $('status').textContent = 'Load issue: ' + err.message; if (!$('rows').children.length) renderEmptyGrid(); }
 }
 
 async function heartbeat() {
